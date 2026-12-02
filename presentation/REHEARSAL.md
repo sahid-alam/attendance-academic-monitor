@@ -30,29 +30,27 @@ keeps the difference between planned and completed work visible.
 - Pick Dr. R. Sharma and CS501; avoid reusing a previously created date/period.
 - Open the repository PR and Jira board if access is available. Do not show secrets/account settings.
 - Keep a labeled static backup of the Diya percentage calculation if the app fails.
-- Confirm any adopted changes from PRs #3–#5; re-test and update report/slides before claiming them.
 
 ## Demo cues for S3 and S1 (slide 6; verification on slide 9)
 
-On main: show Diya 80% → submit 26 November, period 1, Diya Absent → 72.73%.
-Correct to Present → 81.82%; duplicate session opens editing. Explain the 48-hour lock and
-403 ownership check with test evidence. Do not narrate a newly generated risk alert or a
-mentor workflow on main. Those require the reviewed and verified integration of PR #4.
-If the demo fails, state the failure, show the static calculation, and return to the verified
-test record rather than hiding the failure or pretending a screenshot is live.
+The full step-by-step script is in `DEMO_SCRIPT.md`, with backup screenshots in `../report/evidence/`.
+PRs #3 to #5 are merged, so the whole main scenario runs on `main`: Dr. R. Sharma marks Diya
+absent in CS501 (80% to 72.73%), she becomes Warning there and At-Risk across 2 courses, Prof. P. Verma
+gets the alerts, opens a case (At-Risk to Under Intervention) and closes it (Resolved).
+Run `flask --app app init-db` before every run, because the demo changes the data.
 
 ## Questions to practice
 
 | Question | Answer cue |
 |---|---|
 | Why Scrum after Incremental? | Original six-week/five-increment plan did not fit the deadline; two sprints add explicit review and blocker visibility. Scrum also produces increments |
-| What is actually implemented? | Attendance, percentages, duplicate handling, 48-hour lock and edit audit, selected-faculty ownership check |
+| What is actually implemented? | Attendance, percentages, duplicate handling, 48-hour lock and edit audit, ownership check, marks, data-driven risk rules, in-app mentor alerts, and opening and closing intervention cases |
 | Is the system securely authenticated? | No; identity picker is for synthetic demo use; real authentication is a production prerequisite |
 | Why 75%, 65% and 40%? | Project assumptions requiring institutional confirmation; 40% is a team default |
 | What does Late mean? | Counts as attended in the current formula; institution must approve that policy |
-| Are risk alerts working now? | Not on the documented main revision; separate PR #4 proposes in-app alerts and cases |
+| Are risk alerts working now? | Yes, in-app. Email (SMTP) is not built and is listed as a limitation |
 | Is MySQL deployed? | DDL is supplied, but app uses SQLite; migration and integration tests remain |
-| Does 8 passing tests mean ready for real students? | No; security, performance, accessibility, policy and privacy checks remain |
+| Does 22 passing tests mean ready for real students? | No; security, performance, accessibility, policy and privacy checks remain |
 | Did everyone contribute? | Cite actual commits, artifacts and reviews; do not infer equal effort from role allocation |
 
 ## Actual rehearsal record (complete after the run)
