@@ -22,12 +22,22 @@ These follow the steps in `presentation/DEMO_SCRIPT.md`.
 |---|---|
 | `github-01-repo.png` | Repo home with the README |
 | `github-02-commits.png` | Commit history on `main`, with the Jira keys in the commit titles |
-| `github-03-pull-requests.png` | All 6 PRs merged, 0 open, with the reviews approved |
+| `github-03-pull-requests.png` | All 6 PRs merged and 0 open. #3, #4 and #5 show the approved reviews |
 | `github-04-pr-review.png` | PR #4 with the review comments and the fixes |
 | `github-05-contributors.png` | Commits per member |
 
 Repo: https://github.com/sahid-alam/attendance-academic-monitor
 
 ## Jira
+
+Taken on 3 Dec 2026.
+
+| File | What it shows |
+|---|---|
+| `jira-01-board.png` | Sprint 2 board: 21 Done, only AAM-37 (rehearsal) In Progress |
+| `jira-02-backlog.png` | Sprint 2 backlog (23–26 Nov, 22 work items) with the sprint goal |
+| `jira-03-epics.png` | The 7 stage epics AAM-1 to AAM-7 and who owns each |
+| `jira-04-summary.png` | All 37 work items by status, type and assignee |
+| `jira-05-linked-prs.png` | GitHub PRs showing inside Jira through the GitHub for Atlassian app, matched by the Jira key in the title |
 
 Board: https://sahidsworkspace-39968046.atlassian.net/jira/software/projects/AAM/boards/2
