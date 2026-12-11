@@ -1,0 +1,44 @@
+{% extends "layout.html" %}
+{% import "_status.html" as ui %}
+{% block title %}Mentees{% endblock %}
+{% block crumbs %}<li>Mentoring</li><li aria-current="page">Mentees</li>{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div>
+    <h1>Mentees</h1>
+    <p class="sub">{{ 'Every student in the department' if acting_as.role == 'hod' else 'Your mentees' }}, one row per course.
+      Status comes from the risk rules; a course with no flag is Normal.</p>
+  </div>
+</div>
+
+<section class="card-x" aria-labelledby="h-list">
+  <h2 id="h-list" class="visually-hidden">Mentee list</h2>
+  <nav class="tabs" aria-label="Filter by status">
+    {% for key, label in [('all', 'All'), ('action', 'Needs action'), ('intervention', 'Under intervention'), ('resolved', 'Resolved')] %}
+      <a href="{{ url_for('mentees', show=key) if key != 'all' else url_for('mentees') }}" {% if tab == key %}aria-current="page"{% endif %}>{{ label }} <span class="tab-n">{{ counts[key] }}</span></a>
+    {% endfor %}
+  </nav>
+  {% if rows %}
+    <div class="scroll">
+      <table class="tbl">
+        <thead><tr><th>Student</th><th>Course</th><th class="num">Attendance</th><th class="num">Lowest test</th><th>Status</th><th>Reason</th><th><span class="visually-hidden">Link</span></th></tr></thead>
+        <tbody>
+          {% for r in rows %}
+            <tr>
+              <td class="who">{{ r.full_name }}<span class="meta">{{ r.roll_no }}</span></td>
+              <td class="text-nowrap">{{ r.course_code }}</td>
+              <td class="num">{% if r.pct is not none %}{{ '%.2f%%' % r.pct }}{% elif r.course_id %}<span class="muted">None yet</span>{% endif %}</td>
+              <td class="num">{{ '%.2f%%' % r.test if r.test is not none else '' }}</td>
+              <td>{{ ui.badge(r.status) }}</td>
+              <td class="why">{{ r.why or '' }}</td>
+              <td class="text-end"><a href="{{ url_for('student', student_id=r.student_id) }}">Review<span class="visually-hidden"> {{ r.full_name }}</span></a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty">Nobody in this list right now.</p>
+  {% endif %}
+</section>
+{% endblock %}

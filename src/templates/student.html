@@ -1,0 +1,136 @@
+{% extends "layout.html" %}
+{% import "_status.html" as ui %}
+{% block title %}{{ st.full_name }}{% endblock %}
+{% block crumbs %}<li>Mentoring</li><li><a href="{{ url_for('mentees') }}">Mentees</a></li><li aria-current="page">{{ st.full_name }}</li>{% endblock %}
+{% block body %}
+<div class="card-x record-head">
+  <span class="avatar lg" aria-hidden="true">{{ st.full_name|initials }}</span>
+  <div class="flex-grow-1">
+    <h1>{{ st.full_name }}</h1>
+    <p class="sub mb-0">{{ st.roll_no }}, {{ st.department }} semester {{ st.semester }}</p>
+  </div>
+  <div class="text-end"><span class="meta d-block mb-1">Current status</span>{{ ui.badge(worst_now) }}</div>
+</div>
+
+{% if flags %}
+<section class="card-x mt-4" aria-labelledby="h-flags">
+  <div class="card-h"><h2 id="h-flags">Open flags and cases</h2></div>
+  <ul class="list">
+    {% for f in flags %}
+      <li>
+        <div class="list-main">
+          <span class="fw-semibold">{{ f.course }}</span>
+          {{ ui.badge(f.status) }}
+        </div>
+        {% if f.why %}<p class="meta mb-0">{{ f.why }}</p>{% endif %}
+        {% if f.intervention_id %}
+          <p class="mb-0">{{ f.action }} since {{ f.opened_on }}{% if f.notes %}: {{ f.notes }}{% endif %}</p>
+          {% if is_mentor %}
+            <form method="post" action="{{ url_for('close_case_page', intervention_id=f.intervention_id) }}" class="case-form">
+              <label class="visually-hidden" for="outcome{{ f.intervention_id }}">Outcome for {{ f.course }}</label>
+              <input class="form-control" name="outcome" id="outcome{{ f.intervention_id }}" placeholder="Outcome, what changed?">
+              <button class="btn btn-secondary">Close case</button>
+            </form>
+          {% endif %}
+        {% elif f.status == 'AT_RISK' and is_mentor %}
+          <form method="post" action="{{ url_for('open_case_page', flag_id=f.flag_id) }}" class="case-form">
+            <label class="visually-hidden" for="action{{ f.flag_id }}">Action for {{ f.course }}</label>
+            <select class="form-select" name="action" id="action{{ f.flag_id }}">
+              {% for a in actions %}<option>{{ a }}</option>{% endfor %}
+            </select>
+            <label class="visually-hidden" for="notes{{ f.flag_id }}">Notes for {{ f.course }}</label>
+            <input class="form-control" name="notes" id="notes{{ f.flag_id }}" placeholder="Notes">
+            <button class="btn btn-primary">Open case</button>
+          </form>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+  {% if not is_mentor %}<p class="meta pad border-top mb-0">Only the student's mentor can open or close a case.</p>{% endif %}
+</section>
+{% endif %}
+
+<div class="row g-4 mt-0">
+  <div class="col-xl-4">
+    <section class="card-x" aria-labelledby="h-details">
+      <div class="card-h"><h2 id="h-details">Details</h2></div>
+      <dl class="kv">
+        <div><dt>Roll no</dt><dd>{{ st.roll_no }}</dd></div>
+        <div><dt>Department</dt><dd>{{ st.department }}</dd></div>
+        <div><dt>Semester</dt><dd>{{ st.semester }}</dd></div>
+        <div><dt>Mentor</dt><dd>{{ st.mentor_name or 'None assigned' }}</dd></div>
+        <div><dt>Parent consent</dt><dd>{{ 'Yes, parent may be emailed' if st.parent_consent else 'No' }}</dd></div>
+      </dl>
+    </section>
+  </div>
+
+  <div class="col-xl-8 stack">
+    <section class="card-x" aria-labelledby="h-att">
+      <div class="card-h"><h2 id="h-att">Attendance by course</h2></div>
+      <div class="scroll">
+        <table class="tbl">
+          <thead><tr><th>Course</th><th class="num">Held</th><th class="num">Attended</th><th class="num">Attendance</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for c in courses %}
+              <tr>
+                <td class="who">{{ c.course_code }}<span class="meta">{{ c.course_name }}, section {{ c.section_name }}</span></td>
+                <td class="num">{{ c.total_sessions or 0 }}</td>
+                <td class="num">{{ c.attended or 0 }}</td>
+                <td class="num">{{ '%.2f%%' % c.attendance_pct if c.attendance_pct is not none else 'None yet' }}</td>
+                <td>{{ ui.badge(c.status) }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card-x" aria-labelledby="h-tests">
+      <div class="card-h"><h2 id="h-tests">Internal assessments</h2></div>
+      {% if tests %}
+        <div class="scroll">
+          <table class="tbl">
+            <thead><tr><th>Course</th><th>Assessment</th><th>Held on</th><th class="num">Marks</th><th class="num">Percentage</th></tr></thead>
+            <tbody>
+              {% for t in tests %}
+                <tr>
+                  <td>{{ t.course_code }}</td>
+                  <td>{{ t.assessment }}</td>
+                  <td class="text-nowrap">{{ t.held_on|day if t.held_on else '' }}</td>
+                  <td class="num">{{ '%g' % t.marks_obtained }} / {{ '%g' % t.max_marks }}</td>
+                  <td class="num">{{ '%.2f%%' % t.test_pct }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="empty">No marks entered yet.</p>
+      {% endif %}
+    </section>
+
+    <section class="card-x" aria-labelledby="h-history">
+      <div class="card-h"><h2 id="h-history">Case history</h2><span class="meta">Newest first</span></div>
+      {% if history %}
+        <ol class="timeline">
+          {% for when, kind, status, title, detail in history %}
+            <li class="tl-{{ kind }}">
+              <time>{{ when|day }}</time>
+              <div>
+                {% if kind == 'flag' %}
+                  <p class="mb-0">Status in {{ title }} set to {{ ui.badge(status) }}</p>
+                {% else %}
+                  <p class="mb-0">{{ title }}</p>
+                {% endif %}
+                {% if detail %}<p class="meta mb-0">{{ detail }}</p>{% endif %}
+              </div>
+            </li>
+          {% endfor %}
+        </ol>
+      {% else %}
+        <p class="empty">Nothing recorded yet.</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

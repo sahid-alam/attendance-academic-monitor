@@ -1,0 +1,6 @@
+{# Status badges. Only mentor and HOD pages import this, never the faculty pages (ethics, Stage 6) #}
+{% macro badge(status) -%}
+{%- set labels = {'NORMAL': 'Normal', 'WARNING': 'Warning', 'AT_RISK': 'At-Risk',
+                  'UNDER_INTERVENTION': 'Under intervention', 'RESOLVED': 'Resolved'} -%}
+<span class="badge-st st-{{ status }}">{{ labels.get(status, status) }}</span>
+{%- endmacro %}
