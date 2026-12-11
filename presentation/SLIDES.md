@@ -1,210 +1,73 @@
-# Presentation slides and speaker notes (AAM-35)
+# Slides and speaker notes
 
-Source: `slides.json`. Rebuild PPTX/PDF and this file with `tools/build_submission.py`.
-Target: 10 minutes. Team speaker names and actual rehearsal remain to be confirmed.
+Generated from `slides.json` by `build_deck.py`. Edit the JSON, not this file.
 
-## 1. Earlier support starts with reliable records
+Total planned time: 8 min 40 s across 11 slides.
 
-Speaker: S1 | Target: 25 seconds
+## 1. Online Student Attendance & Academic Monitoring System
 
-ONLINE STUDENT ATTENDANCE & ACADEMIC MONITORING
+Speaker: Madiha Iram, S4 Project Management & Documentation. About 25 seconds.
 
-- A four-person Software Engineering CCA project
-- Flask + SQLite attendance prototype; broader monitoring design
-- Prepared 26 November 2026 • submission baseline: 27 November
+Good morning ma'am. We are team AAM. Our project is an Online Student Attendance and Academic Monitoring System. I am Madiha, I handled project management and documentation. The table shows what each of us did. Lucky did requirements and analysis, Swati did the design and the database, and Sahid built and tested the prototype. Each of us presents our own part. Lucky will start with the problem.
 
-S4 documentation: Madiha Iram
+## 2. Students who fall behind are found too late
 
-Code baseline: main / 57c0c6a
+Speaker: Lucky Dhawan, S1 Requirements & Analysis. About 45 seconds.
 
-**Speaker notes:** Introduce the project and all four speakers by their confirmed names. Explain that the talk distinguishes the proposed monitoring system from the attendance prototype we can demonstrate.
+The problem is simple. Attendance and marks are kept in different places and nobody looks at them together. So a student who is slipping is found at the end of the semester, when its too late for a mentor to help. We have five users. Faculty records attendance and marks, mentors follow up, the HOD sees the department and sets thresholds, students see their own record, and the admin sets things up. We kept biometrics, ML, fees and a mobile app out of scope. On the right is the one scenario we follow through every model and the demo. Over to Madiha for the process.
 
-## 2. One place to notice a student needs help
+## 3. Agile Scrum in two short sprints
 
-Speaker: S1 | Target: 45 seconds
+Speaker: Madiha Iram, S4 Project Management & Documentation. About 45 seconds.
 
-PROBLEM & SCOPE
+We used Scrum with two four-day sprints. Sprint 1 was requirements, design and the plan. Sprint 2 was build, test and the report. Each sprint ends with a review and a retro and gives an increment. We started with an Incremental plan of five increments over six weeks, but on 19 November it was clear we did not have six weeks, so we moved to Scrum. Scrum still gives increments, but it added a review before coding and daily visibility of blockers. Waterfall was rejected because a design mistake found while coding would leave no time to fix it.
 
-- Attendance and marks in separate sheets hide emerging problems
-- Faculty records events; mentors review explainable support flags
-- Admin, Faculty, Mentor, HOD and Student are the five designed roles
+## 4. Plan: WBS, schedule and risks
 
-Out of scope
+Speaker: Madiha Iram, S4 Project Management & Documentation. About 40 seconds.
 
-Biometrics • ML prediction • SMS
+The WBS has 23 work packages over the seven stages. Each has an owner, a due date and what it depends on. The Gantt chart shows the baseline schedule from 19 to 27 November with six milestones. The critical path runs from the SRS through design, build, tests and the report. Our risk register has twelve risks scored by likelihood and impact. These four scored highest. Two of them did happen, the documents ran late and marks and risk landed a day after M4. We kept the original dates visible instead of changing them.
 
-Fees • timetable • mobile app
+## 5. DFD Level 0 and Level 1
 
-**Speaker notes:** Explain why early support matters before examination eligibility decisions. Parents have no login; contact needs an appropriate consent process. Avoid claiming survey findings or institutional approvals that are not available.
+Speaker: Swati, S2 Design & Database. About 45 seconds.
 
-## 3. Two sprints, with a review before the next step
+Level 0 on the left is the context diagram. The whole system is one process and the five users are outside it. Faculty sends attendance and marks in and gets a class summary back. The mentor gets risk alerts and sends back intervention notes. The HOD sets the limits and gets reports. Level 1 on the right breaks it into six processes and seven data stores. Attendance and marks go into process 4.0, which checks the risk using the rules in D5 and saves flags in D6. Process 5.0 sends the alerts and handles the mentor cases. Every outside flow matches Level 0, that is the balancing check. Process 4.0 matters most for our scenario, so we expanded it.
 
-Speaker: S4 / Madiha Iram | Target: 55 seconds
+## 6. DFD Level 2: process 4.0 Evaluate academic risk
 
-AAM-13 / AAM-14 • PROCESS MODEL
+Speaker: Swati, S2 Design & Database. About 40 seconds.
 
-- 19–22 Nov: requirements, design and planning
-- 23–26 Nov: build, verification and submission material
-- Daily updates expose blockers; reviews feed the backlog
+Here process 4.0 is broken into four steps. 4.1 fetches the attendance percentage and marks. 4.2 applies the active rules. 4.3 compares the result with the current status and updates the flag. 4.4 raises an alert to process 5.0, but only if the status actually changed. The balancing table at the bottom shows every input and output still matches 4.0 at Level 1. The data dictionary defines each flow and store, for example the attendance formula where Late counts as attended.
 
-Why the change?
+## 7. Architecture: three layers on Flask
 
-The original five-increment, six-week schedule exceeded the deadline.
+Speaker: Swati, S2 Design & Database. About 35 seconds.
 
-**Speaker notes:** Explain the shift attributed to 19 November in the supplied task summary. Scrum also produces increments; the reason for the change was schedule fit and coordination, not that Incremental cannot work. The diagram is a baseline process, not evidence that meetings happened.
+We used three layers. The pages are made on the server using Flask and Bootstrap, so there is no separate frontend. The Flask routes call small parts for attendance, marks, risk and notifications. The diagram shows our target setup with MySQL. For the demo we run the same tables on SQLite, so it works on one laptop. We chose Flask because it is small and our team already knew Python and SQL. One department has a few hundred students, so one server is enough. The weak point is many faculty submitting at the same time, and sending email while the user waits. A background queue would fix that. Lucky will now explain the sequence and the state changes.
 
-## 4. Make dependencies and late work visible
+## 8. Main scenario: sequence and status changes
 
-Speaker: S4 / Madiha Iram | Target: 50 seconds
+Speaker: Lucky Dhawan, S1 Requirements & Analysis. About 60 seconds.
 
-AAM-15 / AAM-16 / AAM-17 • PLANNING
+On the left is our main scenario as a sequence. Faculty submits attendance. The system first checks that this faculty really teaches the class. If not, it stops with an error and saves nothing. If that date and period already exist it goes to the edit page instead, and after 48 hours it is locked. On a normal submit the records are saved, the attendance percentage is worked out again and the risk rules are checked. If the status changed, a flag is saved with the reason and the mentor gets an alert. If nothing changed, no alert. On the right is the state diagram. Everyone starts at Normal. Between 65 and 75 percent the student moves to Warning. Below 65 percent, a test below 40 percent, or behind in two or more courses, they move to At-Risk. When the mentor opens a case the status becomes Under Intervention, and new entries do not change it. When the case is closed it becomes Resolved. After that the student goes back to Normal, or back to At-Risk if a rule still fires. The limits are stored in a table, so the HOD can change them without touching the code. Sahid will now show this working.
 
-- WBS assigns outputs, owners, dependencies and review conditions
-- Design → build → tests → report → slides → rehearsal
-- High risks: integration, developer capacity and late documentation
+## 9. Demo: attendance in, mentor alerted, case opened
 
-Original due dates remain visible.
+Speaker: Sahid Alam, S3 Development & Testing. About 90 seconds.
 
-Baseline dates do not establish actual completion.
+I will switch to the browser for this. I am Dr. Sharma, who teaches CS501. I open CS501, pick the date and a new period, and take the register. Everyone starts as Present, so I only mark Diya Patel absent and submit. The message says attendance saved, 1 newly flagged. Diya went from 80 percent to 72.73 percent, so she is now Warning. Faculty does not see who was flagged or why, only the count, that is on purpose for privacy. Now I switch to Prof. Verma, her mentor. His dashboard shows Diya under mentees needing action, with the reason. I click Review to open her student record, with her open flags, attendance by course, marks and the full history. I open a Remedial class case and the status changes to Under Intervention. Then I close it with an outcome and it changes to Resolved. That is the same state flow Lucky just showed. We have 26 automated tests and all of them pass, covering the percentage formula, the 48 hour lock, every risk rule, the case flow and the access checks. If the live demo fails, I talk through the two screenshots on this slide. The right one is Diya's record after the case was opened.
 
-**Speaker notes:** Describe the WBS support roles and the scored risk register. Report outlining can overlap development, but final results wait for a tested revision. Mention actual late preparation honestly and keep 27 November as the final-check baseline.
+## 10. How we managed tasks and the repo
 
-## 5. Trace one scenario through the models
+Speaker: Sahid Alam, S3 Development & Testing. About 40 seconds.
 
-Speaker: S2 | Target: 50 seconds
+On the left is our Jira board. We made one epic for each stage and thirty tasks. Each task is labelled with the role that owns it, S1 to S4, and sits in Sprint 1 or Sprint 2. The board is linked to GitHub, so a pull request with the Jira key in its title shows up inside that task. On the right is the repo. It is public and uses the folders from the guidelines. Each piece of work was on its own branch, and every commit and pull request starts with its Jira key. Pull requests 3, 4 and 5 were reviewed and approved by a teammate before merging. If there is time I will open the live board and the repo. Lucky will now talk about ethics.
 
-DFD & BEHAVIORAL DESIGN
+## 11. Ethics: a flag starts a conversation, not a penalty
 
-- DFD 0: system and five actors; DFD 1: six main processes
-- DFD 2 expands risk evaluation and preserves its inputs/outputs
-- Intended flow: entry → percentage → risk → mentor support
+Speaker: Lucky Dhawan (S1), then Madiha Iram (S4). About 55 seconds.
 
-Main demonstrates entry and percentage.
+Lucky: The biggest risk in this system is the At-Risk label itself. It can hurt a student if the wrong people see it. So only the student, their mentor and the HOD can see it, and faculty only sees a count. Every flag saves which rule fired and the actual number, so it can be explained and corrected. A flag is a reason for the mentor to talk to the student, never an automatic punishment. We keep only the data we need, and parents are contacted only if the student agrees. All the data in our repo is made up, and the demo has no real login. Madiha will close.
 
-PR #4 proposes runtime risk and mentor flows.
-
-**Speaker notes:** Explain Level 2 fetching metrics, applying rules, comparing the current flag and raising an alert. Current state is an input for balancing. The proposed behavioral models include Normal, Warning, At-Risk, Under Intervention and Resolved; do not imply all states run on main.
-
-## 6. Live demo: 80% becomes 72.73%
-
-Speaker: S3; S1 narrates sequence | Target: 110 seconds
-
-EXECUTABLE ATTENDANCE SLICE
-
-- Dr. R. Sharma → CS501 → new 26 Nov / period 1 session
-- Mark Diya Absent: 8 attended / 11 recorded = 72.73%
-- Correct to Present: 9 / 11 = 81.82%; duplicate opens editing
-
-P + L count as attended.
-
-Main does not generate a new risk alert.
-
-Use synthetic data only.
-
-**Speaker notes:** Initialize a disposable database before the talk. Demonstrate the percentage values, duplicate/edit behavior and faculty switch if time permits. Explain the 48-hour lock with tests. If the demo fails, say so and use a clearly labeled static calculation; do not simulate a live alert. S1 briefly narrates the designed sequence and exception paths; S3 performs only the implemented attendance portion. Explain that flag, mentor intervention and Resolved transitions remain design behavior on this revision.
-
-## 7. A small app on a relational design
-
-Speaker: S2 | Target: 50 seconds
-
-ARCHITECTURE & DATA
-
-- Server-rendered HTML and Bootstrap → Flask → SQLite
-- Users, enrollment and class sessions anchor attendance records
-- Schema also models marks, rules, flags, cases, notifications and audit
-
-MySQL DDL is supplied.
-
-The runtime still uses sqlite3.
-
-SMTP is a design target.
-
-**Speaker notes:** Show the existing architecture/ER exports if asked. Explain unique section/date/period and session/student constraints, foreign keys and the percentage view. Tables for a feature do not prove the feature's runtime implementation.
-
-## 8. Reproduce the demo before presenting it
-
-Speaker: S2 | Target: 40 seconds
-
-AAM-36 • DEPLOYMENT
-
-- Create venv → install requirements → initialize synthetic SQLite
-- Serve on loopback; reach the lab host via an approved SSH tunnel
-- Back up before reset; init-db drops and recreates tables
-
-No public production deployment claimed.
-
-Real use needs authentication, security review, HTTPS and tested recovery.
-
-**Speaker notes:** Point to report/DEPLOYMENT.md for exact commands and troubleshooting. A cloud VM's loopback is inside the VM, so use its browser or authorized tunnel. Do not expose this identity-picker prototype to real student users. Cover deployment after architecture, as assigned to S2 in the project plan. Discuss SQLite write concurrency and measure bottlenecks before making capacity claims.
-
-## 9. Eight tests verify the attendance slice
-
-Speaker: S3 | Target: 45 seconds
-
-VERIFICATION & LIMITS
-
-- Percentages, Late, no data and new submissions
-- Duplicate rejection, invalid status, edit audit and 48-hour lock
-- Selected-faculty ownership and the web form flow
-
-Not established by this suite
-
-Secure login • SMTP • MySQL runtime
-
-Load • accessibility • full role isolation
-
-**Speaker notes:** Cite the fresh verification record for this branch. Explain that PR #4 reports a different suite; those results are not main's results. A passing attendance suite is evidence of the covered behaviors, not a production-readiness certificate.
-
-## 10. Keep contribution evidence reviewable
-
-Speaker: S3 | Target: 40 seconds
-
-GIT, JIRA & TEAM HANDOFFS
-
-- S1: requirements and ethics; S2: design and database
-- S3: implementation/tests; S4: planning and documentation
-- Separate branch, Jira-keyed commits and teammate PR review
-
-Merged: attendance and design.
-
-Pending at inspection: PRs #3, #4, #5.
-
-Allocation is not proof of equal effort.
-
-**Speaker notes:** Show the submission PR and task tracking issues once published. Explain that main is not merged automatically. Link the actual author/reviewer evidence; the role table does not certify attendance or who performed a rehearsal. S3 presents GitHub contribution evidence in the plan’s speaker order, after architecture/deployment and before S1’s ethics section.
-
-## 11. A flag should start a conversation
-
-Speaker: S1 | Target: 50 seconds
-
-AAM-33 • PROFESSIONAL RESPONSIBILITY
-
-- Human review, explainable thresholds and a correction route
-- Protect privacy, minimize data and require appropriate consent
-- Check disability, approved leave and institutional policy
-
-Identity picker ≠ secure login.
-
-75 / 65 / 40 are design assumptions.
-
-Team endorsement remains pending.
-
-**Speaker notes:** Discuss supportive language and no public at-risk lists. No automatic punishment or exam exclusion should follow a threshold. Do not claim DPDP compliance, verified policy or accessibility certification. The statement proposes commitments and lists current implementation gaps.
-
-## 12. Submission readiness has explicit gates
-
-Speaker: S4 / Madiha Iram | Target: 40 seconds
-
-AAM-34 / AAM-35 / AAM-37 • NEXT CHECKS
-
-- Report, process/planning documents, guide and deck are review artifacts
-- Reconcile live Jira criteria and pending integration with the team
-- Perform a timed rehearsal; record attendance, fixes and final sign-off
-
-Questions
-
-What is designed? What runs?
-
-What evidence supports each claim?
-
-**Speaker notes:** Close with the implemented attendance outcome and the broader design goal. AAM-37 is still pending until an actual rehearsal is recorded. Invite questions on process choice, data flow and the privacy limits. References: repository plan, Scrum Guide 2020, ACM Code of Ethics and Flask deployment guidance.
+Madiha: What is still only designed is a real login, sending email, report export for the HOD, the student's own page, and running on MySQL. The repo and Jira links are on the slide. Thank you. We are happy to take questions, and each of us will answer for our own part.
