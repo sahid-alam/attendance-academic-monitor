@@ -1,160 +1,457 @@
 [
   {
-    "title": "Earlier support starts with reliable records",
-    "kicker": "ONLINE STUDENT ATTENDANCE & ACADEMIC MONITORING",
-    "speaker": "S1",
+    "layout": "title",
+    "speaker": "S4",
     "seconds": 25,
-    "bullets": [
-      "A four-person Software Engineering CCA project",
-      "Flask + SQLite attendance prototype; broader monitoring design",
-      "Prepared 26 November 2026 • submission baseline: 27 November"
+    "kicker": "Software Engineering and Project Management (BCS501), CCA team project",
+    "title": "Online Student Attendance & Academic Monitoring System",
+    "subtitle": "Attendance and internal marks in one place, so a mentor hears about a struggling student early.",
+    "footer": "All data in this talk is synthetic.",
+    "team": [
+      [
+        "Lucky Dhawan",
+        "S1 Requirements & Analysis",
+        "Problem statement and scope, stakeholders, survey, SRS, use case diagram, sequence diagram, state diagram, ethics table"
+      ],
+      [
+        "Swati",
+        "S2 Design & Database",
+        "Architecture, ER diagram and schema, DFD Level 0, 1 and 2, data dictionary"
+      ],
+      [
+        "Sahid Alam",
+        "S3 Development & Testing",
+        "Repo and README, Jira board setup, attendance module, marks module, risk rule engine, web pages, 26 tests"
+      ],
+      [
+        "Madiha Iram",
+        "S4 Project Management & Documentation",
+        "Process model, WBS, Gantt chart, risk register, professional responsibility statement, final report, slides, deployment doc"
+      ]
     ],
-    "evidence": "S4 documentation: Madiha Iram\nCode baseline: main / 57c0c6a",
-    "notes": "Introduce the project and all four speakers by their confirmed names. Explain that the talk distinguishes the proposed monitoring system from the attendance prototype we can demonstrate."
+    "notes": "Good morning ma'am. We are team AAM. Our project is an Online Student Attendance and Academic Monitoring System. I am Madiha, I handled project management and documentation. The table shows what each of us did. Lucky did requirements and analysis, Swati did the design and the database, and Sahid built and tested the prototype. Each of us presents our own part. Lucky will start with the problem."
   },
   {
-    "title": "One place to notice a student needs help",
-    "kicker": "PROBLEM & SCOPE",
+    "layout": "text_steps",
     "speaker": "S1",
     "seconds": 45,
-    "bullets": [
-      "Attendance and marks in separate sheets hide emerging problems",
-      "Faculty records events; mentors review explainable support flags",
-      "Admin, Faculty, Mentor, HOD and Student are the five designed roles"
+    "kicker": "Problem and scope",
+    "title": "Students who fall behind are found too late",
+    "left": [
+      {
+        "h": "Problem",
+        "p": "Attendance sits in paper registers and internal marks sit in separate spreadsheets. Nobody looks at them together, so a struggling student is usually found only when exam eligibility is checked."
+      },
+      {
+        "h": "Users",
+        "p": "Admin, Faculty, Mentor, HOD and Student. Parents get an opt-in notice only, no login."
+      },
+      {
+        "h": "In scope",
+        "p": "Attendance (P, A, L) with a 48 hour edit window, internal marks, rule-based risk flags and alerts, mentor intervention cases, HOD view, student page."
+      },
+      {
+        "h": "Out of scope",
+        "p": "Biometrics, ML prediction, fees and timetables, a mobile app and SMS."
+      }
     ],
-    "evidence": "Out of scope\nBiometrics • ML prediction • SMS\nFees • timetable • mobile app",
-    "notes": "Explain why early support matters before examination eligibility decisions. Parents have no login; contact needs an appropriate consent process. Avoid claiming survey findings or institutional approvals that are not available."
+    "right": [
+      {
+        "h": "Main scenario we follow through the talk"
+      },
+      {
+        "steps": [
+          "Faculty submits attendance",
+          "Attendance % is recalculated",
+          "A risk rule fires",
+          "The student's status changes",
+          "The mentor is notified"
+        ]
+      }
+    ],
+    "notes": "The problem is simple. Attendance and marks are kept in different places and nobody looks at them together. So a student who is slipping is found at the end of the semester, when its too late for a mentor to help. We have five users. Faculty records attendance and marks, mentors follow up, the HOD sees the department and sets thresholds, students see their own record, and the admin sets things up. We kept biometrics, ML, fees and a mobile app out of scope. On the right is the one scenario we follow through every model and the demo. Over to Madiha for the process."
   },
   {
-    "title": "Two sprints, with a review before the next step",
-    "kicker": "AAM-13 / AAM-14 • PROCESS MODEL",
-    "speaker": "S4 / Madiha Iram",
+    "layout": "figure_text",
+    "speaker": "S4",
+    "seconds": 45,
+    "kicker": "Process model",
+    "title": "Agile Scrum in two short sprints",
+    "image": "diagrams/fig-09-process-model.png",
+    "image_w": 8.5,
+    "side": [
+      {
+        "h": "Sprint 1, 19 to 22 Nov",
+        "p": "Requirements, design and plan"
+      },
+      {
+        "h": "Sprint 2, 23 to 26 Nov",
+        "p": "Build, test and report"
+      },
+      {
+        "h": "Why Scrum",
+        "bullets": [
+          "We first planned Incremental over six weeks. The deadline did not leave six weeks, so we switched on 19 Nov",
+          "Sprint 1 review checked the design before any code",
+          "Daily updates and one Jira board showed blockers early",
+          "Waterfall left no time to fix a late design mistake"
+        ]
+      }
+    ],
+    "notes": "We used Scrum with two four-day sprints. Sprint 1 was requirements, design and the plan. Sprint 2 was build, test and the report. Each sprint ends with a review and a retro and gives an increment. We started with an Incremental plan of five increments over six weeks, but on 19 November it was clear we did not have six weeks, so we moved to Scrum. Scrum still gives increments, but it added a review before coding and daily visibility of blockers. Waterfall was rejected because a design mistake found while coding would leave no time to fix it."
+  },
+  {
+    "layout": "figure_text",
+    "speaker": "S4",
+    "seconds": 40,
+    "kicker": "Planning and scheduling",
+    "title": "Plan: WBS, schedule and risks",
+    "image": "planning/gantt.png",
+    "image_w": 5.6,
+    "side": [
+      {
+        "h": "Work breakdown",
+        "p": "23 work packages over 7 stages, each with an owner, due date and dependencies. Six milestones, M1 to M6."
+      },
+      {
+        "h": "Critical path",
+        "p": "SRS, design, build, tests, report, slides, submission"
+      },
+      {
+        "h": "Top risks (score 9)",
+        "bullets": [
+          "Developer bottleneck: core flow built first",
+          "Overlapping PRs: small branches, full tests after merge",
+          "Late documents: each rubric item mapped to a file",
+          "Demo login taken as real: localhost only"
+        ]
+      },
+      {
+        "note": "Late documents did happen and the build slipped a day. We kept the baseline dates visible."
+      }
+    ],
+    "notes": "The WBS has 23 work packages over the seven stages. Each has an owner, a due date and what it depends on. The Gantt chart shows the baseline schedule from 19 to 27 November with six milestones. The critical path runs from the SRS through design, build, tests and the report. Our risk register has twelve risks scored by likelihood and impact. These four scored highest. Two of them did happen, the documents ran late and marks and risk landed a day after M4. We kept the original dates visible instead of changing them."
+  },
+  {
+    "layout": "free",
+    "speaker": "S2",
+    "seconds": 45,
+    "kicker": "Design: data flow diagrams",
+    "title": "DFD Level 0 and Level 1",
+    "figures": [
+      {
+        "image": "diagrams/fig-02-dfd-level0.png",
+        "box": [
+          0.6,
+          1.5,
+          4.3,
+          2.74
+        ]
+      },
+      {
+        "image": "diagrams/fig-03-dfd-level1.png",
+        "box": [
+          5.1,
+          1.5,
+          7.63,
+          5.3
+        ]
+      }
+    ],
+    "sides": [
+      {
+        "box": [
+          0.6,
+          4.55,
+          4.3
+        ],
+        "blocks": [
+          {
+            "h": "Level 0",
+            "p": "The whole system is one process. Five users outside it, no data stores."
+          },
+          {
+            "h": "Level 1",
+            "p": "Six processes and seven data stores. The outside flows match Level 0, so the levels balance."
+          }
+        ]
+      }
+    ],
+    "notes": "Level 0 on the left is the context diagram. The whole system is one process and the five users are outside it. Faculty sends attendance and marks in and gets a class summary back. The mentor gets risk alerts and sends back intervention notes. The HOD sets the limits and gets reports. Level 1 on the right breaks it into six processes and seven data stores. Attendance and marks go into process 4.0, which checks the risk using the rules in D5 and saves flags in D6. Process 5.0 sends the alerts and handles the mentor cases. Every outside flow matches Level 0, that is the balancing check. Process 4.0 matters most for our scenario, so we expanded it."
+  },
+  {
+    "layout": "figure_text",
+    "speaker": "S2",
+    "seconds": 40,
+    "kicker": "Design: data flow diagrams",
+    "title": "DFD Level 2: process 4.0 Evaluate academic risk",
+    "image": "diagrams/fig-04-dfd-level2.png",
+    "image_w": 8.0,
+    "side": [
+      {
+        "bullets": [
+          "4.1 fetches attendance % and marks",
+          "4.2 applies the active rules from D5",
+          "4.3 compares with the current status and updates the flag",
+          "4.4 raises an alert only if the status changed"
+        ]
+      },
+      {
+        "h": "Balanced",
+        "p": "Inputs and outputs of 4.1 to 4.4 match process 4.0 at Level 1. The table in the figure checks each flow."
+      },
+      {
+        "note": "The data dictionary defines every flow and store, for example how attendance % is worked out."
+      }
+    ],
+    "notes": "Here process 4.0 is broken into four steps. 4.1 fetches the attendance percentage and marks. 4.2 applies the active rules. 4.3 compares the result with the current status and updates the flag. 4.4 raises an alert to process 5.0, but only if the status actually changed. The balancing table at the bottom shows every input and output still matches 4.0 at Level 1. The data dictionary defines each flow and store, for example the attendance formula where Late counts as attended."
+  },
+  {
+    "layout": "figure_text",
+    "speaker": "S2",
+    "seconds": 35,
+    "kicker": "Design: architecture",
+    "title": "Architecture: three layers on Flask",
+    "image": "diagrams/fig-01-architecture.png",
+    "image_w": 8.6,
+    "side": [
+      {
+        "bullets": [
+          "Presentation: pages made on the server with Flask and Bootstrap",
+          "Application: Flask routes and services, role checked on the server for every request",
+          "Data: the diagram shows the target setup on MySQL. The demo runs the same tables on SQLite"
+        ]
+      },
+      {
+        "h": "Deployment",
+        "p": "Demo on one laptop. Later a college server behind HTTPS."
+      },
+      {
+        "h": "Bottleneck",
+        "p": "Many faculty submitting at once, and email sent while the user waits. Fix: a background queue."
+      }
+    ],
+    "notes": "We used three layers. The pages are made on the server using Flask and Bootstrap, so there is no separate frontend. The Flask routes call small parts for attendance, marks, risk and notifications. The diagram shows our target setup with MySQL. For the demo we run the same tables on SQLite, so it works on one laptop. We chose Flask because it is small and our team already knew Python and SQL. One department has a few hundred students, so one server is enough. The weak point is many faculty submitting at the same time, and sending email while the user waits. A background queue would fix that. Lucky will now explain the sequence and the state changes."
+  },
+  {
+    "layout": "free",
+    "speaker": "S1",
+    "seconds": 60,
+    "kicker": "Design: sequence and state transition",
+    "title": "Main scenario: sequence and status changes",
+    "figures": [
+      {
+        "image": "diagrams/fig-07-sequence.png",
+        "box": [
+          0.6,
+          1.5,
+          3.8,
+          5.35
+        ]
+      },
+      {
+        "image": "diagrams/fig-08-state-diagram.png",
+        "box": [
+          4.75,
+          1.5,
+          7.98,
+          4.6
+        ]
+      }
+    ],
+    "captions": [
+      {
+        "box": [
+          4.75,
+          6.2,
+          7.98,
+          0.6
+        ],
+        "text": "Normal at 75% or more. Warning at 65 to 74.99%. At-Risk below 65%, a test below 40%, or behind in 2 or more courses. The limits are rows in the risk_rules table.",
+        "size": 13
+      }
+    ],
+    "notes": "On the left is our main scenario as a sequence. Faculty submits attendance. The system first checks that this faculty really teaches the class. If not, it stops with an error and saves nothing. If that date and period already exist it goes to the edit page instead, and after 48 hours it is locked. On a normal submit the records are saved, the attendance percentage is worked out again and the risk rules are checked. If the status changed, a flag is saved with the reason and the mentor gets an alert. If nothing changed, no alert. On the right is the state diagram. Everyone starts at Normal. Between 65 and 75 percent the student moves to Warning. Below 65 percent, a test below 40 percent, or behind in two or more courses, they move to At-Risk. When the mentor opens a case the status becomes Under Intervention, and new entries do not change it. When the case is closed it becomes Resolved. After that the student goes back to Normal, or back to At-Risk if a rule still fires. The limits are stored in a table, so the HOD can change them without touching the code. Sahid will now show this working."
+  },
+  {
+    "layout": "free",
+    "speaker": "S3",
+    "seconds": 90,
+    "kicker": "Demo: main scenario",
+    "title": "Demo: attendance in, mentor alerted, case opened",
+    "figures": [
+      {
+        "image": [
+          "report/screens-new/03-register.png",
+          "presentation/assets/app-section-after.png"
+        ],
+        "box": [
+          0.6,
+          1.5,
+          5.7,
+          3.56
+        ],
+        "border": true
+      },
+      {
+        "image": [
+          "presentation/assets/diya-record-top.png",
+          "presentation/assets/app-case-opened.png"
+        ],
+        "box": [
+          6.6,
+          1.5,
+          6.13,
+          3.56
+        ],
+        "border": true
+      }
+    ],
+    "captions": [
+      {
+        "box": [
+          0.6,
+          5.35,
+          5.7,
+          1.4
+        ],
+        "size": 14,
+        "text": "1  Faculty marks Diya Patel absent in CS501 and submits\n2  Her attendance falls from 80% to 72.73%: Warning"
+      },
+      {
+        "box": [
+          6.6,
+          5.35,
+          6.13,
+          1.4
+        ],
+        "size": 14,
+        "text": "3  Her mentor gets an alert with the reason\n4  Mentor opens a Remedial class case: Under Intervention, then Resolved when closed"
+      }
+    ],
+    "notes": "I will switch to the browser for this. I am Dr. Sharma, who teaches CS501. I open CS501, pick the date and a new period, and take the register. Everyone starts as Present, so I only mark Diya Patel absent and submit. The message says attendance saved, 1 newly flagged. Diya went from 80 percent to 72.73 percent, so she is now Warning. Faculty does not see who was flagged or why, only the count, that is on purpose for privacy. Now I switch to Prof. Verma, her mentor. His dashboard shows Diya under mentees needing action, with the reason. I click Review to open her student record, with her open flags, attendance by course, marks and the full history. I open a Remedial class case and the status changes to Under Intervention. Then I close it with an outcome and it changes to Resolved. That is the same state flow Lucky just showed. We have 26 automated tests and all of them pass, covering the percentage formula, the 48 hour lock, every risk rule, the case flow and the access checks. If the live demo fails, I talk through the two screenshots on this slide. The right one is Diya's record after the case was opened."
+  },
+  {
+    "layout": "free",
+    "speaker": "S3",
+    "seconds": 40,
+    "kicker": "Tool use: Jira and GitHub",
+    "title": "How we managed tasks and the repo",
+    "figures": [
+      {
+        "image": "presentation/assets/jira-board.png",
+        "box": [
+          0.6,
+          1.5,
+          6.69,
+          3.58
+        ],
+        "border": true
+      },
+      {
+        "image": "presentation/assets/github-prs.png",
+        "box": [
+          7.64,
+          1.5,
+          5.09,
+          3.58
+        ],
+        "border": true
+      }
+    ],
+    "sides": [
+      {
+        "box": [
+          0.6,
+          5.3,
+          6.69
+        ],
+        "blocks": [
+          {
+            "bullets": [
+              "Jira: 7 epics, one per stage, and 30 tasks labelled S1 to S4",
+              "Every task in Sprint 1 or Sprint 2, linked to GitHub"
+            ]
+          }
+        ]
+      },
+      {
+        "box": [
+          7.64,
+          5.3,
+          5.09
+        ],
+        "blocks": [
+          {
+            "bullets": [
+              "A branch per piece of work, Jira key in every commit and PR title",
+              "PRs #3, #4 and #5 approved by a teammate"
+            ]
+          }
+        ]
+      }
+    ],
+    "notes": "On the left is our Jira board. We made one epic for each stage and thirty tasks. Each task is labelled with the role that owns it, S1 to S4, and sits in Sprint 1 or Sprint 2. The board is linked to GitHub, so a pull request with the Jira key in its title shows up inside that task. On the right is the repo. It is public and uses the folders from the guidelines. Each piece of work was on its own branch, and every commit and pull request starts with its Jira key. Pull requests 3, 4 and 5 were reviewed and approved by a teammate before merging. If there is time I will open the live board and the repo. Lucky will now talk about ethics."
+  },
+  {
+    "layout": "table",
+    "speaker": [
+      "S1",
+      "S4"
+    ],
     "seconds": 55,
-    "bullets": [
-      "19–22 Nov: requirements, design and planning",
-      "23–26 Nov: build, verification and submission material",
-      "Daily updates expose blockers; reviews feed the backlog"
+    "kicker": "Ethics, then questions",
+    "title": "Ethics: a flag starts a conversation, not a penalty",
+    "col_w": [
+      2.6,
+      7.9,
+      1.63
     ],
-    "evidence": "Why the change?\nThe original five-increment, six-week schedule exceeded the deadline.",
-    "visual": "../planning/process-model.png",
-    "notes": "Explain the shift attributed to 19 November in the supplied task summary. Scrum also produces increments; the reason for the change was schedule fit and coordination, not that Incremental cannot work. The diagram is a baseline process, not evidence that meetings happened."
-  },
-  {
-    "title": "Make dependencies and late work visible",
-    "kicker": "AAM-15 / AAM-16 / AAM-17 • PLANNING",
-    "speaker": "S4 / Madiha Iram",
-    "seconds": 50,
-    "bullets": [
-      "WBS assigns outputs, owners, dependencies and review conditions",
-      "Design → build → tests → report → slides → rehearsal",
-      "High risks: integration, developer capacity and late documentation"
+    "size": 13,
+    "row_h": 0.45,
+    "rows": [
+      [
+        "Issue",
+        "What we did",
+        "Status"
+      ],
+      [
+        "Privacy",
+        "Role checks on the server. Students see only their own records, mentors only their mentees",
+        "Built"
+      ],
+      [
+        "Stigma of At-Risk",
+        "Only the student, their mentor and the HOD see the label. Faculty sees only a count",
+        "Built"
+      ],
+      [
+        "Fair flags",
+        "Each flag stores the rule and the actual value. A mentor reviews before any action",
+        "Built"
+      ],
+      [
+        "Consent",
+        "Only the data we need. Parents are contacted only if the student agrees",
+        "Designed"
+      ],
+      [
+        "Security",
+        "No secrets in the public repo. The demo has no real login and uses made-up data only",
+        "Partly built"
+      ]
     ],
-    "evidence": "Original due dates remain visible.\nBaseline dates do not establish actual completion.",
-    "visual": "../planning/gantt.png",
-    "notes": "Describe the WBS support roles and the scored risk register. Report outlining can overlap development, but final results wait for a tested revision. Mention actual late preparation honestly and keep 27 November as the final-check baseline."
-  },
-  {
-    "title": "Trace one scenario through the models",
-    "kicker": "DFD & BEHAVIORAL DESIGN",
-    "speaker": "S2",
-    "seconds": 50,
-    "bullets": [
-      "DFD 0: system and five actors; DFD 1: six main processes",
-      "DFD 2 expands risk evaluation and preserves its inputs/outputs",
-      "Intended flow: entry → percentage → risk → mentor support"
+    "below_y": 4.75,
+    "below": [
+      {
+        "h": "Not built yet",
+        "p": "Real login, sending email, report export for the HOD, the student's own page, running on MySQL."
+      },
+      {
+        "h": "Thank you. Questions?",
+        "p": "Repo: github.com/sahid-alam/attendance-academic-monitor     Jira: project AAM, board 2"
+      }
     ],
-    "evidence": "Main demonstrates entry and percentage.\nPR #4 proposes runtime risk and mentor flows.",
-    "notes": "Explain Level 2 fetching metrics, applying rules, comparing the current flag and raising an alert. Current state is an input for balancing. The proposed behavioral models include Normal, Warning, At-Risk, Under Intervention and Resolved; do not imply all states run on main."
-  },
-  {
-    "title": "Live demo: 80% becomes 72.73%",
-    "kicker": "EXECUTABLE ATTENDANCE SLICE",
-    "speaker": "S3; S1 narrates sequence",
-    "seconds": 110,
-    "bullets": [
-      "Dr. R. Sharma → CS501 → new 26 Nov / period 1 session",
-      "Mark Diya Absent: 8 attended / 11 recorded = 72.73%",
-      "Correct to Present: 9 / 11 = 81.82%; duplicate opens editing"
-    ],
-    "evidence": "P + L count as attended.\nMain does not generate a new risk alert.\nUse synthetic data only.",
-    "notes": "Initialize a disposable database before the talk. Demonstrate the percentage values, duplicate/edit behavior and faculty switch if time permits. Explain the 48-hour lock with tests. If the demo fails, say so and use a clearly labeled static calculation; do not simulate a live alert. S1 briefly narrates the designed sequence and exception paths; S3 performs only the implemented attendance portion. Explain that flag, mentor intervention and Resolved transitions remain design behavior on this revision."
-  },
-  {
-    "title": "A small app on a relational design",
-    "kicker": "ARCHITECTURE & DATA",
-    "speaker": "S2",
-    "seconds": 50,
-    "bullets": [
-      "Server-rendered HTML and Bootstrap → Flask → SQLite",
-      "Users, enrollment and class sessions anchor attendance records",
-      "Schema also models marks, rules, flags, cases, notifications and audit"
-    ],
-    "evidence": "MySQL DDL is supplied.\nThe runtime still uses sqlite3.\nSMTP is a design target.",
-    "notes": "Show the existing architecture/ER exports if asked. Explain unique section/date/period and session/student constraints, foreign keys and the percentage view. Tables for a feature do not prove the feature's runtime implementation."
-  },
-  {
-    "title": "Reproduce the demo before presenting it",
-    "kicker": "AAM-36 • DEPLOYMENT",
-    "speaker": "S2",
-    "seconds": 40,
-    "bullets": [
-      "Create venv → install requirements → initialize synthetic SQLite",
-      "Serve on loopback; reach the lab host via an approved SSH tunnel",
-      "Back up before reset; init-db drops and recreates tables"
-    ],
-    "evidence": "No public production deployment claimed.\nReal use needs authentication, security review, HTTPS and tested recovery.",
-    "notes": "Point to report/DEPLOYMENT.md for exact commands and troubleshooting. A cloud VM's loopback is inside the VM, so use its browser or authorized tunnel. Do not expose this identity-picker prototype to real student users. Cover deployment after architecture, as assigned to S2 in the project plan. Discuss SQLite write concurrency and measure bottlenecks before making capacity claims."
-  },
-  {
-    "title": "Eight tests verify the attendance slice",
-    "kicker": "VERIFICATION & LIMITS",
-    "speaker": "S3",
-    "seconds": 45,
-    "bullets": [
-      "Percentages, Late, no data and new submissions",
-      "Duplicate rejection, invalid status, edit audit and 48-hour lock",
-      "Selected-faculty ownership and the web form flow"
-    ],
-    "evidence": "Not established by this suite\nSecure login • SMTP • MySQL runtime\nLoad • accessibility • full role isolation",
-    "notes": "Cite the fresh verification record for this branch. Explain that PR #4 reports a different suite; those results are not main's results. A passing attendance suite is evidence of the covered behaviors, not a production-readiness certificate."
-  },
-  {
-    "title": "Keep contribution evidence reviewable",
-    "kicker": "GIT, JIRA & TEAM HANDOFFS",
-    "speaker": "S3",
-    "seconds": 40,
-    "bullets": [
-      "S1: requirements and ethics; S2: design and database",
-      "S3: implementation/tests; S4: planning and documentation",
-      "Separate branch, Jira-keyed commits and teammate PR review"
-    ],
-    "evidence": "Merged: attendance and design.\nPending at inspection: PRs #3, #4, #5.\nAllocation is not proof of equal effort.",
-    "notes": "Show the submission PR and task tracking issues once published. Explain that main is not merged automatically. Link the actual author/reviewer evidence; the role table does not certify attendance or who performed a rehearsal. S3 presents GitHub contribution evidence in the plan’s speaker order, after architecture/deployment and before S1’s ethics section."
-  },
-  {
-    "title": "A flag should start a conversation",
-    "kicker": "AAM-33 • PROFESSIONAL RESPONSIBILITY",
-    "speaker": "S1",
-    "seconds": 50,
-    "bullets": [
-      "Human review, explainable thresholds and a correction route",
-      "Protect privacy, minimize data and require appropriate consent",
-      "Check disability, approved leave and institutional policy"
-    ],
-    "evidence": "Identity picker ≠ secure login.\n75 / 65 / 40 are design assumptions.\nTeam endorsement remains pending.",
-    "notes": "Discuss supportive language and no public at-risk lists. No automatic punishment or exam exclusion should follow a threshold. Do not claim DPDP compliance, verified policy or accessibility certification. The statement proposes commitments and lists current implementation gaps."
-  },
-  {
-    "title": "Submission readiness has explicit gates",
-    "kicker": "AAM-34 / AAM-35 / AAM-37 • NEXT CHECKS",
-    "speaker": "S4 / Madiha Iram",
-    "seconds": 40,
-    "bullets": [
-      "Report, process/planning documents, guide and deck are review artifacts",
-      "Reconcile live Jira criteria and pending integration with the team",
-      "Perform a timed rehearsal; record attendance, fixes and final sign-off"
-    ],
-    "evidence": "Questions\nWhat is designed? What runs?\nWhat evidence supports each claim?",
-    "notes": "Close with the implemented attendance outcome and the broader design goal. AAM-37 is still pending until an actual rehearsal is recorded. Invite questions on process choice, data flow and the privacy limits. References: repository plan, Scrum Guide 2020, ACM Code of Ethics and Flask deployment guidance."
+    "notes": "Lucky: The biggest risk in this system is the At-Risk label itself. It can hurt a student if the wrong people see it. So only the student, their mentor and the HOD can see it, and faculty only sees a count. Every flag saves which rule fired and the actual number, so it can be explained and corrected. A flag is a reason for the mentor to talk to the student, never an automatic punishment. We keep only the data we need, and parents are contacted only if the student agrees. All the data in our repo is made up, and the demo has no real login. Madiha will close.\n\nMadiha: What is still only designed is a real login, sending email, report export for the HOD, the student's own page, and running on MySQL. The repo and Jira links are on the slide. Thank you. We are happy to take questions, and each of us will answer for our own part."
   }
 ]

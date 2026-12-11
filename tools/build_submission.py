@@ -1,4 +1,5 @@
-"""Rebuild the submission diagrams, report PDF, and slides from tracked sources.
+"""Rebuild the submission diagrams and report PDF from tracked sources.
+The slides have their own builder, presentation/build_deck.py.
 
 Run from any directory: python tools/build_submission.py
 Install tools/submission_requirements.txt in a virtual environment first.
@@ -11,9 +12,6 @@ import xml.etree.ElementTree as ET
 from html import escape
 
 from PIL import Image, ImageDraw, ImageFont
-from pptx import Presentation
-from pptx.util import Inches, Pt
-from pptx.dml.color import RGBColor
 from reportlab.pdfgen import canvas
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
@@ -241,82 +239,8 @@ def markdown_pdf(source, target):
                       topMargin=45, bottomMargin=55, title='AAM Final Report', author='Madiha Iram / S4').build(story, onFirstPage=footer, onLaterPages=footer)
 
 
-def deck():
-    slides = json.loads((ROOT / 'presentation/slides.json').read_text())
-    prs = Presentation()
-    prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5)
-    pdf = canvas.Canvas(str(ROOT / 'presentation/AAM_PRESENTATION.pdf'), pagesize=(960,540))
-    pdf.setTitle('AAM Presentation'); pdf.setAuthor('Madiha Iram / S4')
-    notes = ['# Presentation slides and speaker notes (AAM-35)', '',
-             'Source: `slides.json`. Rebuild PPTX/PDF and this file with `tools/build_submission.py`.',
-             'Target: 10 minutes. Team speaker names and actual rehearsal remain to be confirmed.', '']
-
-    def textbox(slide, x,y,w,h, text, size, color, bold=False):
-        box = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
-        tf = box.text_frame; tf.word_wrap = True
-        tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
-        for i, part in enumerate(text.split('\n')):
-            p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
-            p.text = part; p.font.size = Pt(size); p.font.bold = bold
-            p.font.name = 'Aptos'; p.font.color.rgb = RGBColor.from_string(color.lstrip('#'))
-            p.space_after = Pt(10)
-        return box
-
-    def pdf_para(text, x, ytop, width, size=16, color='#FFFFFF', bold=False):
-        style = ParagraphStyle(name='Slide', fontName='Helvetica-Bold' if bold else 'Helvetica',
-                               fontSize=size, leading=size*1.35, textColor=colors.HexColor(color), alignment=TA_LEFT)
-        p = Paragraph(rich(text), style)
-        _, h = p.wrap(width, 500)
-        p.drawOn(pdf,x,ytop-h)
-        return h
-
-    for n, data in enumerate(slides,1):
-        slide = prs.slides.add_slide(prs.slide_layouts[6])
-        slide.background.fill.solid(); slide.background.fill.fore_color.rgb = RGBColor.from_string('101E32')
-        textbox(slide,.5,.32,12,.45,data['kicker'],12,'#7EDBDD',True)
-        textbox(slide,.5,1,12.3,1.1,data['title'],30,'#FFFFFF',True)
-        textbox(slide,.5,6.96,12,.35,f"{n:02d} / 12    •    {data['speaker']}    •    {data['seconds']} seconds    |    Evidence and limits in report/FINAL_REPORT.md",10,'#B9C9D8')
-        pdf.setFillColor(colors.HexColor(NAVY)); pdf.rect(0,0,960,540,fill=1,stroke=0)
-        pdf_para(data['kicker'],36,516,885,9,'#7EDBDD',True)
-        pdf_para(data['title'],36,466,885,25,'#FFFFFF',True)
-        if 'visual' in data:
-            path = (ROOT / 'presentation' / data['visual']).resolve()
-            with Image.open(path) as diagram:
-                pw, ph = diagram.size
-            image_width = min(8.3, 4.55 * pw / ph)
-            slide.shapes.add_picture(str(path), Inches(.5), Inches(2.1), width=Inches(image_width))
-            pdf.drawImage(str(path),36,80,width=600,height=315, preserveAspectRatio=True,anchor='c')
-            textbox(slide,9.15,2.2,3.6,2.8,'\n'.join(data['bullets']),16,'#FFFFFF')
-            textbox(slide,9.15,5.25,3.6,1.3,data['evidence'],13,'#7EDBDD')
-            y=385
-            for b in data['bullets']:
-                y-=pdf_para(b,661,y,260,13)+15
-            pdf_para(data['evidence'].replace('\n','<br/>'),661,170,260,11,'#7EDBDD')
-        else:
-            y = 2.25
-            yp = 378
-            for bullet in data['bullets']:
-                textbox(slide,.65,y,8.05,1.12,bullet,23,'#FFFFFF')
-                y += 1.33
-                yp -= pdf_para(bullet,47,yp,575,18)+24
-            textbox(slide,9.1,2.3,3.55,3.9,data['evidence'],20,'#7EDBDD')
-            pdf_para(data['evidence'].replace('\n','<br/>'),660,375,260,16,'#7EDBDD')
-        pdf_para(f"{n:02d} / 12  |  {data['speaker']}  |  {data['seconds']} seconds",36,30,885,8,'#B9C9D8')
-        pdf.showPage()
-        slide.notes_slide.notes_text_frame.text = f"{data['speaker']} • {data['seconds']} seconds\n\n{data['notes']}"
-        notes += [f"## {n}. {data['title']}", '', f"Speaker: {data['speaker']} | Target: {data['seconds']} seconds", '', data['kicker'], '']
-        notes += ['- '+b for b in data['bullets']]
-        notes += ['', data['evidence'].replace('\n','\n\n'), '', '**Speaker notes:** '+data['notes'], '']
-    prs.core_properties.title = 'Online Student Attendance & Academic Monitoring'
-    prs.core_properties.author = 'Madiha Iram / S4'
-    prs.save(ROOT / 'presentation/AAM_PRESENTATION.pptx')
-    pdf.save()
-    (ROOT / 'presentation/SLIDES.md').write_text('\n'.join(notes).rstrip()+'\n')
-
-
 if __name__ == '__main__':
     process_diagram()
     gantt_diagram()
     markdown_pdf(ROOT / 'report/FINAL_REPORT.md', ROOT / 'report/FINAL_REPORT.pdf')
-    deck()
-    print('Built process-model.png, gantt.png, FINAL_REPORT.pdf, AAM_PRESENTATION.pptx/.pdf and SLIDES.md')
+    print('Built process-model.png, gantt.png and FINAL_REPORT.pdf. Slides: python presentation/build_deck.py')
