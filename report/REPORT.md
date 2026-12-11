@@ -3,15 +3,15 @@
 | Role | Member |
 |----------------------------------------------|----------------------------------------------|
 | S1 Requirements & Analysis | Lucky Dhawan |
-| S2 Design & Database | Swati |
+| S2 Design & Database | Swati Agarwal |
 | S3 Development & Testing | Sahid Alam |
 | S4 Project Management & Documentation | Madiha Iram |
 
 **Course:** Software Engineering and Project Management (BCS501). **Date:** December 2026. All data in this report and the repository is synthetic.
 
-**Project board (Jira):** https://sahidsworkspace-39968046.atlassian.net/jira/software/projects/AAM/boards/2
+**Jira:** https://sahidsworkspace-39968046.atlassian.net/jira/software/projects/AAM/boards/2
 
-**GitHub repository:** https://github.com/sahid-alam/attendance-academic-monitor
+**GitHub:** https://github.com/sahid-alam/attendance-academic-monitor
 
 ## Contents {.unnumbered}
 
@@ -158,7 +158,7 @@ The critical path runs 1.2, 4.1 and 4.2, 5.1 to 5.4, then 7.2 to 7.5.
 | Role | Member | Main tasks |
 |--------|--------------------|------------------------------------------------------------------------|
 | S1 | Lucky Dhawan | SRS, survey, use cases, sequence and state models, ethics |
-| S2 | Swati | Architecture, ER diagram, DFDs, data dictionary, database schema |
+| S2 | Swati Agarwal | Architecture, ER diagram, DFDs, data dictionary, database schema |
 | S3 | Sahid Alam | Attendance, marks, risk rules, mentor cases, tests |
 | S4 | Madiha Iram | Process model, WBS, Gantt chart, risks, deployment guide, slides |
 
@@ -344,7 +344,7 @@ Our rules were one branch per piece of work, a Jira key at the start of every co
 | Member | Role | Jira keys in their commits | Commits |
 |--------------------|------------------------------|-----------------------------------|---------------|
 | Lucky Dhawan | S1 Requirements & Analysis | AAM-1, 4, 7, 10, 11, 12 | 4 |
-| Swati | S2 Design & Database | AAM-19 to AAM-24 | 4 |
+| Swati Agarwal | S2 Design & Database | AAM-19 to AAM-24 | 4 |
 | Sahid Alam | S3 Development & Testing | AAM-14, 28 to 31, 37 | 16 |
 | Madiha Iram | S4 Project Management & Documentation | AAM-13 to 17, 33 to 37 | 6 |
 
@@ -420,3 +420,9 @@ The team was also new to Scrum, and four-day sprints are too short to measure ve
 [12] Bootstrap, "Bootstrap 5 documentation." https://getbootstrap.com/docs/5.3/
 
 Tools and libraries: Flask (BSD), Bootstrap 5 (MIT), SQLite, Jira, GitHub, diagrams.net and Python matplotlib for diagrams.
+
+# Appendix. Course Completion Certificates {.unnumbered}
+
+All four team members completed the Software Engineering course on Infosys Springboard. The certificates are in role order: Lucky Dhawan (S1), Swati Agarwal (S2), Sahid Alam (S3) and Madiha Iram (S4).
+
+![Figure 13. Infosys Springboard Software Engineering course completion certificates](screens-new/certificates.jpg){width=6.5in}
