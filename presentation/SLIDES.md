@@ -62,7 +62,7 @@ I will switch to the browser for this. I am Dr. Sharma, who teaches CS501. I ope
 
 Speaker: Sahid Alam, S3 Development & Testing. About 40 seconds.
 
-On the left is our Jira board. We made one epic for each stage and thirty tasks. Each task is labelled with the role that owns it, S1 to S4, and sits in Sprint 1 or Sprint 2. The board is linked to GitHub, so a pull request with the Jira key in its title shows up inside that task. On the right is the repo. It is public and uses the folders from the guidelines. Each piece of work was on its own branch, and every commit and pull request starts with its Jira key. Pull requests 3, 4 and 5 were reviewed and approved by a teammate before merging. If there is time I will open the live board and the repo. Lucky will now talk about ethics.
+On the left is our Jira timeline. Each stage is an epic with its owner, and the bars show when it ran across Sprint 1 and Sprint 2. Under the epics are thirty tasks. Each task is labelled with the role that owns it, S1 to S4, and sits in Sprint 1 or Sprint 2. The board is linked to GitHub, so a pull request with the Jira key in its title shows up inside that task. On the right is the repo. It is public and uses the folders from the guidelines. Each piece of work was on its own branch, and every commit and pull request starts with its Jira key. Pull requests 3, 4 and 5 were reviewed and approved by a teammate before merging. If there is time I will open the live board and the repo. Lucky will now talk about ethics.
 
 ## 11. Ethics: a flag starts a conversation, not a penalty
 
