@@ -1,22 +1,57 @@
 {% extends "layout.html" %}
+{# Faculty page: no risk status words or status colours here (ethics, Stage 6) #}
 {% block title %}{{ a.name }}{% endblock %}
+{% block crumbs %}<li>My classes</li><li><a href="{{ url_for('section', section_id=sec.section_id) }}">{{ sec.course_code }} {{ sec.course_name }}, {{ sec.section_name }}</a></li><li aria-current="page">{{ a.name }}</li>{% endblock %}
 {% block body %}
-<h1 class="h4">{{ sec.course_code }} · {{ a.name }} <span class="text-muted h6">out of {{ '%g' % a.max_marks }}</span></h1>
-<p><a href="{{ url_for('section', section_id=sec.section_id) }}">back to section</a></p>
+<div class="page-head">
+  <div>
+    <h1>{{ a.name }}</h1>
+    <p class="sub">Marks entry. Leave a box blank if the mark isn't in yet.</p>
+  </div>
+</div>
+
+<dl class="card-x facts">
+  <div><dt>Course</dt><dd>{{ sec.course_code }} {{ sec.course_name }}</dd></div>
+  <div><dt>Section</dt><dd>{{ sec.section_name }}</dd></div>
+  <div><dt>Maximum marks</dt><dd>{{ '%g' % a.max_marks }}</dd></div>
+  <div><dt>Held on</dt><dd>{{ a.held_on|day if a.held_on else 'Not set' }}</dd></div>
+</dl>
+
 {% if existing %}<div class="alert alert-info">Changing a mark that was already entered is logged.</div>{% endif %}
 
-<form method="post">
-  <table class="table table-sm bg-white align-middle">
-    <thead><tr><th>Roll no</th><th>Name</th><th style="width: 10rem">Marks</th></tr></thead>
-    <tbody>
-      {% for s in students %}
-        <tr><td>{{ s.roll_no }}</td><td>{{ s.full_name }}</td>
-          <td><input class="form-control form-control-sm" type="number" step="0.5" min="0" max="{{ a.max_marks }}"
-                     name="m{{ s.student_id }}" aria-label="marks for {{ s.full_name }}"
-                     value="{{ '%g' % existing[s.student_id] if s.student_id in existing else '' }}"></td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  <button class="btn btn-primary">Save marks</button>
+<form method="post" id="marks">
+  <section class="card-x" aria-labelledby="h-marks">
+    <div class="card-h"><h2 id="h-marks">Students <span class="muted fw-normal">({{ students|length }})</span></h2></div>
+    <div class="scroll">
+      <table class="tbl">
+        <thead><tr><th class="num idx hide-sm">#</th><th class="hide-sm">Roll no</th><th>Student</th><th class="num">Marks (out of {{ '%g' % a.max_marks }})</th></tr></thead>
+        <tbody>
+          {% for s in students %}
+            <tr>
+              <td class="num muted hide-sm">{{ loop.index }}</td>
+              <td class="mono hide-sm">{{ s.roll_no }}</td>
+              <td class="fw-semibold text-nowrap"><label for="m{{ s.student_id }}">{{ s.full_name }}</label><span class="meta show-sm">{{ s.roll_no }}</span></td>
+              <td class="num">
+                <input class="form-control text-end marks-box" type="number" inputmode="decimal" step="0.5" min="0" max="{{ a.max_marks }}"
+                       name="m{{ s.student_id }}" id="m{{ s.student_id }}"
+                       value="{{ '%g' % existing[s.student_id] if s.student_id in existing else '' }}">
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <div class="tally">
+    <span class="counts" aria-live="polite"><b id="filled">{{ existing|length }}</b> of {{ students|length }} entered</span>
+    <button class="btn btn-primary">Save marks</button>
+  </div>
 </form>
+
+<script>
+  const boxes = [...document.querySelectorAll('#marks input')];
+  const count = () => document.getElementById('filled').textContent = boxes.filter(b => b.value !== '').length;
+  document.getElementById('marks').addEventListener('input', count);
+  count();
+</script>
 {% endblock %}

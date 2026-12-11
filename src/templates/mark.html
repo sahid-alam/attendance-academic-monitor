@@ -1,36 +1,104 @@
 {% extends "layout.html" %}
-{% block title %}Attendance {{ session_date }}{% endblock %}
+{# Faculty page: no risk status words or status colours here (ethics, Stage 6) #}
+{% block title %}Register {{ session_date }}{% endblock %}
+{% block crumbs %}<li>My classes</li><li><a href="{{ url_for('section', section_id=sec.section_id) }}">{{ sec.course_code }} {{ sec.course_name }}, {{ sec.section_name }}</a></li><li aria-current="page">Register, {{ session_date|day }} period {{ period }}</li>{% endblock %}
 {% block body %}
-<h1 class="h4">{{ sec.course_code }} · {{ session_date }}, period {{ period }}</h1>
-<p><a href="{{ url_for('section', section_id=sec.section_id) }}">back to section</a></p>
+{% set n_a = existing.values()|select('equalto', 'A')|list|length %}
+{% set n_l = existing.values()|select('equalto', 'L')|list|length %}
+<div class="page-head">
+  <div>
+    <h1>Class register</h1>
+    <p class="sub">{{ sec.course_code }} {{ sec.course_name }}, section {{ sec.section_name }}</p>
+  </div>
+</div>
+
+<dl class="card-x facts">
+  <div><dt>Course</dt><dd>{{ sec.course_code }} {{ sec.course_name }}</dd></div>
+  <div><dt>Section</dt><dd>{{ sec.section_name }}</dd></div>
+  <div><dt>Date</dt><dd>{{ session_date|day }}</dd></div>
+  <div><dt>Period</dt><dd>{{ period }}</dd></div>
+  <div><dt>Faculty</dt><dd>{{ acting_as.full_name }}</dd></div>
+</dl>
 
 {% if locked %}
   <div class="alert alert-warning">Recorded more than 48 hours ago, so this is read only. Ask the HOD for changes.</div>
 {% elif existing %}
   <div class="alert alert-info">Already recorded. You can edit it within 48 hours of the first submit. Every change is logged.</div>
+{% else %}
+  <p class="note">Everyone starts as Present. Mark only absentees and late arrivals.</p>
 {% endif %}
 
-<form method="post" action="{{ url_for('edit_session', session_id=session_id) if session_id else url_for('take_attendance', section_id=sec.section_id) }}">
+<form method="post" id="register" action="{{ url_for('edit_session', session_id=session_id) if session_id else url_for('take_attendance', section_id=sec.section_id) }}">
   <input type="hidden" name="session_date" value="{{ session_date }}">
   <input type="hidden" name="period" value="{{ period }}">
-  <table class="table table-sm bg-white align-middle">
-    <thead><tr><th>Roll no</th><th>Name</th><th>Status</th></tr></thead>
-    <tbody>
-      {% for s in students %}
-        {% set cur = existing.get(s.student_id, 'P') %}
-        <tr><td>{{ s.roll_no }}</td><td>{{ s.full_name }}</td>
-          <td>
-            {% for code, label in [('P', 'Present'), ('A', 'Absent'), ('L', 'Late')] %}
-              <div class="form-check form-check-inline">
-                <input class="form-check-input" type="radio" name="s{{ s.student_id }}" id="s{{ s.student_id }}{{ code }}"
-                       value="{{ code }}" {% if cur == code %}checked{% endif %} {% if locked %}disabled{% endif %}>
-                <label class="form-check-label" for="s{{ s.student_id }}{{ code }}">{{ label }}</label>
-              </div>
-            {% endfor %}
-          </td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  {% if not locked %}<button class="btn btn-primary">Submit attendance</button>{% endif %}
+  <section class="card-x" aria-labelledby="h-reg">
+    <div class="card-h">
+      <h2 id="h-reg">Students <span class="muted fw-normal">({{ students|length }})</span></h2>
+      <div class="d-flex flex-wrap gap-2 js-only" hidden>
+        <div class="filter" role="group" aria-label="Show">
+          <button type="button" data-show="all" aria-pressed="true">All</button>
+          <button type="button" data-show="A" aria-pressed="false">Absent</button>
+          <button type="button" data-show="L" aria-pressed="false">Late</button>
+        </div>
+        {% if not locked %}<button type="button" class="btn btn-secondary" id="all-present">Mark all present</button>{% endif %}
+      </div>
+    </div>
+    <div class="scroll">
+      <table class="tbl">
+        <thead><tr><th class="num idx hide-sm">#</th><th class="hide-sm">Roll no</th><th>Student</th><th>Attendance</th></tr></thead>
+        <tbody>
+          {% for s in students %}
+            {% set cur = existing.get(s.student_id, 'P') %}
+            <tr class="mark-row">
+              <td class="num muted hide-sm">{{ loop.index }}</td>
+              <td class="mono hide-sm">{{ s.roll_no }}</td>
+              <td class="fw-semibold text-nowrap">{{ s.full_name }}<span class="meta show-sm">{{ s.roll_no }}</span></td>
+              <td>
+                <div class="seg">
+                  {% for code, rest in [('P', 'resent'), ('A', 'bsent'), ('L', 'ate')] %}
+                    <input type="radio" name="s{{ s.student_id }}" id="s{{ s.student_id }}{{ code }}" value="{{ code }}"
+                           aria-label="{{ code }}{{ rest }}, {{ s.full_name }}" {% if cur == code %}checked{% endif %} {% if locked %}disabled{% endif %}>
+                    <label class="seg-opt" for="s{{ s.student_id }}{{ code }}">{{ code }}<span class="rest">{{ rest }}</span></label>
+                  {% endfor %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="tally">
+    <span class="counts" aria-live="polite"><b id="n-P">{{ students|length - n_a - n_l }}</b> present, <b id="n-A">{{ n_a }}</b> absent, <b id="n-L">{{ n_l }}</b> late</span>
+    {% if not locked %}
+      <button class="btn btn-primary">{{ 'Save changes' if existing else 'Submit register' }}</button>
+    {% endif %}
+  </div>
 </form>
+
+<script>
+  // live counts, filter and mark all present. Without this the form still submits and the counts show the saved state
+  const form = document.getElementById('register');
+  const rows = [...form.querySelectorAll('.mark-row')];
+  const code = r => r.querySelector('input:checked')?.value;
+  let show = 'all';
+  function refresh() {
+    for (const c of 'PAL') document.getElementById('n-' + c).textContent = rows.filter(r => code(r) === c).length;
+    for (const r of rows) r.hidden = show !== 'all' && code(r) !== show;
+  }
+  form.addEventListener('change', refresh);
+  document.getElementById('all-present')?.addEventListener('click', () => {
+    form.querySelectorAll('input[value="P"]').forEach(i => i.checked = true);
+    refresh();
+  });
+  const chips = form.querySelectorAll('[data-show]');
+  chips.forEach(b => b.addEventListener('click', () => {
+    show = b.dataset.show;
+    chips.forEach(o => o.setAttribute('aria-pressed', o === b));
+    refresh();
+  }));
+  form.querySelector('.js-only').hidden = false;
+  refresh();
+</script>
 {% endblock %}

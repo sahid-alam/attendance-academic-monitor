@@ -153,6 +153,57 @@ class RiskPagesTest(unittest.TestCase):
         ok = self.client.post(f"/assessment/{aid}", data={"m1": 18, "m2": 4}, follow_redirects=True).get_data(as_text=True)
         self.assertIn("marks saved for 2 students", ok)
 
+    def test_dashboard_for_each_role(self):
+        self.client.post("/", data={"faculty_id": 1})
+        page = self.client.get("/").get_data(as_text=True)
+        self.assertIn("Recent attendance sessions", page)
+        self.assertNotIn("Mentees needing action", page)  # plain faculty mentors nobody
+        self.client.post("/", data={"faculty_id": 3})
+        page = self.client.get("/").get_data(as_text=True)
+        self.assertIn("You don't teach any sections", page)
+        self.assertIn("Counselling since", page)  # HOD sees every open case
+
+    def test_mentees_page_access_and_filter(self):
+        self.assertEqual(self.client.get("/mentees").status_code, 403)  # nobody picked
+        self.client.post("/", data={"faculty_id": 1})  # Dr. Sharma teaches, mentors nobody
+        self.assertEqual(self.client.get("/mentees").status_code, 403)
+        self.client.post("/", data={"faculty_id": 2})  # Prof. Verma, mentor of all 4
+        page = self.client.get("/mentees").get_data(as_text=True)
+        self.assertIn("Aarav Mehta", page)  # All includes mentees with no flag
+        page = self.client.get("/mentees?show=intervention").get_data(as_text=True)
+        self.assertIn("Kabir Singh", page)
+        self.assertNotIn("Meera Iyer", page)
+        self.client.post("/", data={"faculty_id": 3})  # HOD sees everyone
+        self.assertIn("Diya Patel", self.client.get("/mentees").get_data(as_text=True))
+
+    def test_student_record_access(self):
+        self.client.post("/", data={"faculty_id": 1})
+        self.assertEqual(self.client.get("/student/3").status_code, 403)
+        self.client.post("/", data={"faculty_id": 2})
+        page = self.client.get("/student/3").get_data(as_text=True)
+        self.assertIn("Counselling since", page)
+        self.assertIn("Close case", page)  # his mentee, so the case actions show
+        self.assertEqual(self.client.get("/student/99").status_code, 404)
+        db = connect(app.config["DATABASE"])
+        db.execute("UPDATE students SET mentor_id = 1 WHERE student_id = 4")  # Meera moves to another mentor
+        db.commit()
+        self.assertEqual(self.client.get("/student/4").status_code, 403)
+        self.client.post("/", data={"faculty_id": 3})  # HOD reads any record, the actions stay with the mentor
+        page = self.client.get("/student/4").get_data(as_text=True)
+        self.assertIn("Meera Iyer", page)
+        db.execute("UPDATE students SET department = 'ECE' WHERE student_id = 4")  # HOD only sees their own department
+        db.commit()
+        self.assertEqual(self.client.get("/student/4").status_code, 403)
+        self.assertNotIn("Meera Iyer", self.client.get("/mentees").get_data(as_text=True))
+        self.assertNotIn("Close case", self.client.get("/student/3").get_data(as_text=True))
+
+    def test_mentor_sees_no_status_on_his_own_class_pages(self):
+        self.client.post("/", data={"faculty_id": 2})  # Prof. Verma teaches CS502 and is also the mentor
+        for url in ("/section/2", "/section/2/attendance?session_date=2026-12-10&period=3", "/assessment/2"):
+            page = self.client.get(url).get_data(as_text=True)
+            for word in ("Normal", "Warning", "At-Risk", "Under intervention", "Resolved"):
+                self.assertNotIn(word, page, url)
+
 
 if __name__ == "__main__":
     unittest.main()

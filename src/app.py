@@ -206,7 +206,7 @@ def move_flag(db, student_id, course_id, cur, status, reasons, now):
     return flag_id
 
 
-# --- mentor interventions (FR11): Warning/At-Risk -> Under Intervention -> Resolved ---
+# --- mentor interventions (FR11): At-Risk -> Under Intervention -> Resolved ---
 
 ACTIONS = ("Counselling", "Remedial class", "Parent meeting", "Other")
 
@@ -299,8 +299,79 @@ def me():
     """The faculty member picked on the home page"""
     fid = session.get("faculty_id")
     return get_db().execute(
-        "SELECT f.faculty_id, f.user_id, u.full_name FROM faculty f JOIN users u USING (user_id) WHERE f.faculty_id = ?",
+        """SELECT f.faculty_id, f.user_id, f.department, u.full_name, u.role
+           FROM faculty f JOIN users u USING (user_id) WHERE f.faculty_id = ?""",
         (fid,)).fetchone() if fid else None
+
+
+def mentor_scope(who):
+    """Which mentees this person may see, as (ok, mentor_id, department):
+    HOD = every student in their own department, mentor = own mentees, anyone else = none.
+    The mentees list, student record, dashboard and sidebar badge all use this"""
+    if who and who["role"] == "hod":
+        return True, None, who["department"]
+    if who and who["role"] == "mentor":
+        return True, who["faculty_id"], None
+    return False, None, None
+
+
+def flagged_mentees(who, statuses):
+    """Current flags in these statuses for the students this person may see"""
+    ok, mentor, dept = mentor_scope(who)
+    if not ok:
+        return []
+    marks = ",".join("?" * len(statuses))
+    return get_db().execute(
+        f"""SELECT rf.flag_id, rf.status, s.student_id, s.roll_no, u.full_name,
+                  COALESCE(c.course_code, '2 or more courses') AS course,
+                  (SELECT GROUP_CONCAT(rr.rule_name || ' (' || rfr.actual_value || ')', '; ')
+                     FROM risk_flag_reasons rfr JOIN risk_rules rr USING (rule_id) WHERE rfr.flag_id = rf.flag_id) AS why,
+                  i.intervention_id, i.action, i.notes, i.opened_on
+           FROM risk_flags rf JOIN students s USING (student_id) JOIN users u ON u.user_id = s.user_id
+           LEFT JOIN courses c ON c.course_id = rf.course_id
+           LEFT JOIN interventions i ON i.flag_id = rf.flag_id AND i.status = 'OPEN'
+           WHERE (? IS NULL OR s.mentor_id = ?) AND (? IS NULL OR s.department = ?)
+             AND rf.is_current = 1 AND rf.status IN ({marks})
+           ORDER BY s.roll_no, rf.course_id""", (mentor, mentor, dept, dept, *statuses)).fetchall()
+
+
+NEEDS_ACTION = ("WARNING", "AT_RISK")
+
+
+@app.context_processor
+def shell():
+    """The sidebar on every page: who is acting, their classes, the mentee badge and the switch list"""
+    who = me()
+    if who is None:
+        return {"acting_as": None}
+    db = get_db()
+    return {
+        "acting_as": who,
+        "can_mentor": mentor_scope(who)[0],
+        "nav_sections": db.execute(
+            """SELECT sec.section_id, sec.section_name, c.course_code FROM sections sec JOIN courses c USING (course_id)
+               WHERE sec.faculty_id = ? ORDER BY c.course_code""", (who["faculty_id"],)).fetchall(),
+        # a plain count, no status word, so it is safe on faculty pages too
+        "nav_flagged": len({m["student_id"] for m in flagged_mentees(who, NEEDS_ACTION)}),
+        "staff": db.execute("""SELECT f.faculty_id, u.full_name, u.role FROM faculty f JOIN users u USING (user_id)
+                               ORDER BY f.faculty_id""").fetchall(),
+    }
+
+
+@app.template_filter("day")
+def day(iso):
+    """'2026-12-10' -> '10 Dec 2026'"""
+    d = datetime.fromisoformat(str(iso)[:10])
+    return f"{d.day} {d:%b %Y}"
+
+
+def initials(name):
+    """'Dr. R. Sharma' -> 'RS', 'Diya Patel' -> 'DP'"""
+    words = [w for w in name.replace(".", " ").split() if w not in ("Dr", "Prof")]
+    return (words[0][0] + words[-1][0]).upper()
+
+
+app.jinja_env.filters["initials"] = initials
 
 
 def section_for_faculty(section_id):
@@ -342,40 +413,41 @@ def index():
     notes = db.execute("SELECT * FROM notifications WHERE recipient_id = ? ORDER BY notification_id DESC LIMIT 20",
                        (who["user_id"],)).fetchall() if who else []
     # mentees who need attention, with the reasons and the open case if there is one
-    mentees = db.execute(
-        """SELECT rf.flag_id, rf.status, s.roll_no, u.full_name, COALESCE(c.course_code, '2 or more courses') AS course,
-                  (SELECT GROUP_CONCAT(rr.rule_name || ' (' || rfr.actual_value || ')', '; ')
-                     FROM risk_flag_reasons rfr JOIN risk_rules rr USING (rule_id) WHERE rfr.flag_id = rf.flag_id) AS why,
-                  i.intervention_id, i.action, i.notes, i.opened_on
-           FROM risk_flags rf JOIN students s USING (student_id) JOIN users u ON u.user_id = s.user_id
-           LEFT JOIN courses c ON c.course_id = rf.course_id
-           LEFT JOIN interventions i ON i.flag_id = rf.flag_id AND i.status = 'OPEN'
-           WHERE s.mentor_id = ? AND rf.is_current = 1 AND rf.status IN ('WARNING', 'AT_RISK', 'UNDER_INTERVENTION')
-           ORDER BY s.roll_no, rf.course_id""", (session.get("faculty_id"),)).fetchall()
+    mentees = flagged_mentees(who, NEEDS_ACTION + ("UNDER_INTERVENTION",))
+    recent = db.execute(
+        """SELECT cs.session_id, cs.session_date, cs.period, c.course_code, sec.section_name,
+                  SUM(ar.status IN ('P', 'L')) AS attended, COUNT(ar.record_id) AS marked
+           FROM class_sessions cs JOIN sections sec USING (section_id) JOIN courses c USING (course_id)
+           LEFT JOIN attendance_records ar USING (session_id)
+           WHERE sec.faculty_id = ? GROUP BY cs.session_id
+           ORDER BY cs.session_date DESC, cs.period DESC LIMIT 5""", (session.get("faculty_id"),)).fetchall()
+    now = datetime.now()
     return render_template("index.html", faculty=faculty, sections=sections, me=who, notes=notes, mentees=mentees,
-                           actions=ACTIONS)
+                           recent=recent, today=f"{now:%A}, {now.day} {now:%B %Y}")
 
 
 def my_mentee_flag(flag_id):
-    """403 unless the picked faculty is this student's mentor"""
-    row = get_db().execute("SELECT s.mentor_id FROM risk_flags rf JOIN students s USING (student_id) WHERE rf.flag_id = ?",
-                           (flag_id,)).fetchone()
+    """403 unless the picked faculty is this student's mentor. Returns the student_id"""
+    row = get_db().execute(
+        "SELECT s.mentor_id, s.student_id FROM risk_flags rf JOIN students s USING (student_id) WHERE rf.flag_id = ?",
+        (flag_id,)).fetchone()
     if row is None:
         abort(404)
     if row["mentor_id"] != session.get("faculty_id"):
         abort(403)
+    return row["student_id"]
 
 
 @app.post("/flag/<int:flag_id>/case")
 def open_case_page(flag_id):
-    my_mentee_flag(flag_id)
+    student_id = my_mentee_flag(flag_id)
     try:
         open_case(get_db(), flag_id, session["faculty_id"], request.form["action"], request.form.get("notes", "").strip())
     except ValueError as e:
         flash(str(e), "danger")
     else:
         flash("case opened, status is now Under Intervention", "success")
-    return redirect(url_for("index"))
+    return redirect(url_for("student", student_id=student_id))
 
 
 @app.post("/case/<int:intervention_id>/close")
@@ -383,14 +455,14 @@ def close_case_page(intervention_id):
     case = get_db().execute("SELECT flag_id FROM interventions WHERE intervention_id = ?", (intervention_id,)).fetchone()
     if case is None:
         abort(404)
-    my_mentee_flag(case["flag_id"])
+    student_id = my_mentee_flag(case["flag_id"])
     try:
         close_case(get_db(), intervention_id, request.form.get("outcome", "").strip() or None)
     except ValueError as e:
         flash(str(e), "danger")
     else:
         flash("case closed, status is now Resolved", "success")
-    return redirect(url_for("index"))
+    return redirect(url_for("student", student_id=student_id))
 
 
 @app.route("/section/<int:section_id>")
@@ -507,3 +579,111 @@ def assessment(assessment_id):
     existing = {r["student_id"]: r["marks_obtained"] for r in db.execute(
         "SELECT student_id, marks_obtained FROM mark_entries WHERE assessment_id = ?", (assessment_id,))}
     return render_template("marks.html", sec=sec, a=a, students=students, existing=existing)
+
+
+# --- mentoring pages (FR11, FR12): mentor sees own mentees, HOD sees everyone, others 403 ---
+
+TABS = {"all": None, "action": NEEDS_ACTION, "intervention": ("UNDER_INTERVENTION",), "resolved": ("RESOLVED",)}
+SHOW_ORDER = {"AT_RISK": 4, "UNDER_INTERVENTION": 3, "WARNING": 2, "RESOLVED": 1, "NORMAL": 0}  # display only, not RANK
+
+
+def mentees_in_scope():
+    ok, mentor, dept = mentor_scope(me())
+    if not ok:
+        abort(403)
+    return mentor, dept
+
+
+def why_for(flag_id):
+    return get_db().execute(
+        """SELECT GROUP_CONCAT(rr.rule_name || ' (' || rfr.actual_value || ')', '; ')
+           FROM risk_flag_reasons rfr JOIN risk_rules rr USING (rule_id) WHERE rfr.flag_id = ?""", (flag_id,)).fetchone()[0]
+
+
+def lowest_test(db, student_id, course_id):
+    return db.execute("SELECT MIN(test_pct) FROM v_test_pct WHERE student_id = ? AND course_id = ?",
+                      (student_id, course_id)).fetchone()[0]
+
+
+@app.route("/mentees")
+def mentees():
+    """One row per mentee per enrolled course, plus the '2 or more courses' flag. No flag row means Normal"""
+    mentor, dept = mentees_in_scope()
+    db = get_db()
+    rows = db.execute(
+        """SELECT s.student_id, s.roll_no, u.full_name, c.course_id, c.course_code, rf.flag_id,
+                  COALESCE(rf.status, 'NORMAL') AS status
+           FROM students s JOIN users u ON u.user_id = s.user_id
+           JOIN enrollments e USING (student_id) JOIN sections sec USING (section_id) JOIN courses c USING (course_id)
+           LEFT JOIN risk_flags rf ON rf.student_id = s.student_id AND rf.course_id = c.course_id AND rf.is_current = 1
+           WHERE (? IS NULL OR s.mentor_id = ?) AND (? IS NULL OR s.department = ?)
+           UNION ALL
+           SELECT s.student_id, s.roll_no, u.full_name, NULL, '2 or more courses', rf.flag_id, rf.status
+           FROM risk_flags rf JOIN students s USING (student_id) JOIN users u ON u.user_id = s.user_id
+           WHERE rf.course_id IS NULL AND rf.is_current = 1 AND rf.status <> 'NORMAL' AND (? IS NULL OR s.mentor_id = ?)
+             AND (? IS NULL OR s.department = ?)
+           ORDER BY 2, 5""", (mentor, mentor, dept, dept) * 2).fetchall()
+    tab = request.args.get("show", "all")
+    if tab not in TABS:
+        tab = "all"
+    counts = {t: sum(1 for r in rows if st is None or r["status"] in st) for t, st in TABS.items()}
+    rows = [dict(r, why=why_for(r["flag_id"]) if r["flag_id"] else None,
+                 pct=attendance_pct(db, r["student_id"], r["course_id"]) if r["course_id"] else None,
+                 test=lowest_test(db, r["student_id"], r["course_id"]) if r["course_id"] else None)
+            for r in rows if TABS[tab] is None or r["status"] in TABS[tab]]
+    return render_template("mentees.html", rows=rows, tab=tab, counts=counts)
+
+
+@app.route("/student/<int:student_id>")
+def student(student_id):
+    db = get_db()
+    st = db.execute(
+        """SELECT s.*, u.full_name, mu.full_name AS mentor_name FROM students s JOIN users u ON u.user_id = s.user_id
+           LEFT JOIN faculty f ON f.faculty_id = s.mentor_id LEFT JOIN users mu ON mu.user_id = f.user_id
+           WHERE s.student_id = ?""", (student_id,)).fetchone()
+    if st is None:
+        abort(404)
+    mentor, dept = mentees_in_scope()
+    if (mentor is not None and st["mentor_id"] != mentor) or (dept is not None and st["department"] != dept):
+        abort(403)
+    flags = db.execute(
+        """SELECT rf.*, COALESCE(c.course_code, '2 or more courses') AS course, i.intervention_id, i.action, i.notes, i.opened_on
+           FROM risk_flags rf LEFT JOIN courses c USING (course_id)
+           LEFT JOIN interventions i ON i.flag_id = rf.flag_id AND i.status = 'OPEN'
+           WHERE rf.student_id = ? AND rf.is_current = 1 AND rf.status <> 'NORMAL' ORDER BY rf.course_id""",
+        (student_id,)).fetchall()
+    flags = [dict(f, why=why_for(f["flag_id"])) for f in flags]
+    current = {f["course_id"]: f["status"] for f in flags}
+    courses = db.execute(
+        """SELECT c.course_id, c.course_code, c.course_name, sec.section_name, v.total_sessions, v.attended, v.attendance_pct
+           FROM enrollments e JOIN sections sec USING (section_id) JOIN courses c USING (course_id)
+           LEFT JOIN v_attendance_pct v ON v.student_id = e.student_id AND v.course_id = c.course_id
+           WHERE e.student_id = ? ORDER BY c.course_code""", (student_id,)).fetchall()
+    courses = [dict(c, status=current.get(c["course_id"], "NORMAL")) for c in courses]
+    tests = db.execute(
+        """SELECT v.*, c.course_code, a.held_on FROM v_test_pct v JOIN courses c USING (course_id)
+           JOIN assessments a USING (assessment_id) WHERE v.student_id = ? ORDER BY c.course_code, a.held_on""",
+        (student_id,)).fetchall()
+    # case history from the tables that already exist: every flag, every case, every alert about this student
+    history = [(f["flagged_on"], "flag", f["status"], f"{f['course']}", why_for(f["flag_id"])) for f in db.execute(
+        """SELECT rf.flag_id, rf.flagged_on, rf.status, COALESCE(c.course_code, '2 or more courses') AS course
+           FROM risk_flags rf LEFT JOIN courses c USING (course_id) WHERE rf.student_id = ?""", (student_id,))]
+    for i in db.execute(
+            """SELECT i.*, COALESCE(c.course_code, '2 or more courses') AS course, mu.full_name AS mentor_name
+               FROM interventions i JOIN risk_flags rf USING (flag_id) LEFT JOIN courses c ON c.course_id = rf.course_id
+               JOIN faculty f ON f.faculty_id = i.mentor_id JOIN users mu ON mu.user_id = f.user_id
+               WHERE rf.student_id = ?""", (student_id,)):
+        history.append((i["opened_on"], "case", None, f"Case opened in {i['course']}: {i['action']} by {i['mentor_name']}",
+                        i["notes"]))
+        if i["closed_on"]:
+            history.append((i["closed_on"], "case", None, f"Case closed in {i['course']}", i["outcome"]))
+    for n in db.execute(
+            """SELECT n.*, u.full_name AS to_name FROM notifications n JOIN risk_flags rf USING (flag_id)
+               JOIN users u ON u.user_id = n.recipient_id WHERE rf.student_id = ?""", (student_id,)):
+        history.append((n["created_at"], "alert", None, f"Alert to {n['to_name']} ({n['channel'].replace('_', '-').lower()}, "
+                        f"{n['status'].lower()})", n["message"]))
+    history.sort(key=lambda h: h[0], reverse=True)
+    worst_now = max([f["status"] for f in flags], key=SHOW_ORDER.get, default="NORMAL")
+    return render_template("student.html", st=st, flags=flags, courses=courses, tests=tests, history=history,
+                           worst_now=worst_now, actions=ACTIONS,
+                           is_mentor=st["mentor_id"] == session.get("faculty_id"))

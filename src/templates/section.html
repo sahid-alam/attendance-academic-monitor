@@ -1,60 +1,98 @@
 {% extends "layout.html" %}
+{# Faculty page: attendance and marks only. No risk status words or status colours here (ethics, Stage 6) #}
 {% block title %}{{ sec.course_code }}{% endblock %}
+{% block crumbs %}<li>My classes</li><li aria-current="page">{{ sec.course_code }} {{ sec.course_name }}, {{ sec.section_name }}</li>{% endblock %}
 {% block body %}
-<h1 class="h4">{{ sec.course_code }} · {{ sec.course_name }} <span class="text-muted h6">section {{ sec.section_name }}</span></h1>
+<div class="page-head">
+  <div>
+    <h1>{{ sec.course_code }} {{ sec.course_name }}</h1>
+    <p class="sub">Section {{ sec.section_name }}, {{ sec.academic_year }}</p>
+  </div>
+</div>
 
-<form method="get" action="{{ url_for('take_attendance', section_id=sec.section_id) }}" class="row g-2 align-items-end my-3">
-  <div class="col-auto">
-    <label class="form-label" for="session_date">Date</label>
-    <input class="form-control" type="date" name="session_date" id="session_date" value="{{ today }}" required>
-  </div>
-  <div class="col-auto">
-    <label class="form-label" for="period">Period</label>
-    <input class="form-control" type="number" name="period" id="period" min="1" max="10" value="1" required>
-  </div>
-  <div class="col-auto"><button class="btn btn-primary">Take attendance</button></div>
-</form>
+<dl class="card-x facts">
+  <div><dt>Course code</dt><dd>{{ sec.course_code }}</dd></div>
+  <div><dt>Section</dt><dd>{{ sec.section_name }}</dd></div>
+  <div><dt>Academic year</dt><dd>{{ sec.academic_year }}</dd></div>
+  <div><dt>Faculty</dt><dd>{{ acting_as.full_name }}</dd></div>
+  <div><dt>Students</dt><dd>{{ students|length }}</dd></div>
+  <div><dt>Classes taken</dt><dd>{{ sessions|length }}</dd></div>
+</dl>
 
 <div class="row g-4">
-  <div class="col-lg-7">
-    <h2 class="h6">Students</h2>
-    <table class="table table-sm bg-white">
-      <thead><tr><th>Roll no</th><th>Name</th><th class="text-end">Attendance</th><th class="text-end">Lowest test</th></tr></thead>
-      <tbody>
-        {% for s in students %}
-          <tr><td>{{ s.roll_no }}</td><td>{{ s.full_name }}</td>
-            <td class="text-end">{{ '%.2f%%' % s.pct if s.pct is not none else 'none yet' }}</td>
-            <td class="text-end">{{ '%.2f%%' % s.test if s.test is not none else '' }}</td>
-            </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  <div class="col-lg-5">
-    <h2 class="h6">Classes</h2>
-    <div class="list-group mb-4">
-      {% for cs in sessions %}
-        <a class="list-group-item list-group-item-action d-flex justify-content-between" href="{{ url_for('edit_session', session_id=cs.session_id) }}">
-          {{ cs.session_date }} · period {{ cs.period }}
-        </a>
-      {% else %}
-        <p class="text-muted">No classes recorded yet.</p>
-      {% endfor %}
-    </div>
+  <div class="col-xl-8 stack">
+    <section class="card-x" aria-labelledby="h-take" id="take">
+      <div class="card-h"><h2 id="h-take">Take register</h2></div>
+      <form method="get" action="{{ url_for('take_attendance', section_id=sec.section_id) }}" class="pad d-flex flex-wrap gap-3 align-items-end">
+        <div>
+          <label class="form-label" for="session_date">Date</label>
+          <input class="form-control" type="date" name="session_date" id="session_date" value="{{ today }}" required>
+        </div>
+        <div style="width: 7rem">
+          <label class="form-label" for="period">Period</label>
+          <input class="form-control" type="number" name="period" id="period" min="1" max="10" value="1" required>
+        </div>
+        <button class="btn btn-primary">Open register</button>
+      </form>
+    </section>
 
-    <h2 class="h6">Assessments</h2>
-    <div class="list-group mb-3">
-      {% for a in assessments %}
-        <a class="list-group-item list-group-item-action" href="{{ url_for('assessment', assessment_id=a.assessment_id) }}">{{ a.name }} <span class="text-muted">· out of {{ '%g' % a.max_marks }}</span></a>
-      {% endfor %}
-    </div>
-    <form method="post" action="{{ url_for('new_assessment', section_id=sec.section_id) }}" class="row g-2 align-items-end">
-      <div class="col"><label class="form-label" for="name">New assessment</label>
-        <input class="form-control" name="name" id="name" placeholder="Internal Test 2" required></div>
-      <div class="col-3"><label class="form-label" for="max_marks">Max</label>
-        <input class="form-control" type="number" name="max_marks" id="max_marks" min="1" step="0.5" value="20" required></div>
-      <div class="col-auto"><button class="btn btn-outline-primary">Add</button></div>
-    </form>
+    <section class="card-x" aria-labelledby="h-students">
+      <div class="card-h"><h2 id="h-students">Students</h2><span class="meta">{{ students|length }} enrolled</span></div>
+      <div class="scroll">
+        <table class="tbl">
+          <thead><tr><th>Roll no</th><th>Student</th><th>Attendance</th><th class="num">Lowest test</th></tr></thead>
+          <tbody>
+            {% for s in students %}
+              <tr>
+                <td class="mono">{{ s.roll_no }}</td>
+                <td class="fw-semibold">{{ s.full_name }}</td>
+                <td>
+                  {% if s.pct is not none %}
+                    <span class="bar"><span class="bar-track" aria-hidden="true"><span class="bar-fill" style="width: {{ s.pct }}%"></span></span><span class="pct">{{ '%.2f%%' % s.pct }}</span></span>
+                  {% else %}<span class="muted">None yet</span>{% endif %}
+                </td>
+                <td class="num">{{ '%.2f%%' % s.test if s.test is not none else '' }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div class="col-xl-4 stack">
+    <section class="card-x" aria-labelledby="h-classes">
+      <div class="card-h"><h2 id="h-classes">Classes taken</h2></div>
+      {% if sessions %}
+        <ul class="list compact">
+          {% for cs in sessions %}
+            <li class="list-main"><span>{{ cs.session_date|day }}<span class="meta"> period {{ cs.period }}</span></span>
+              <a href="{{ url_for('edit_session', session_id=cs.session_id) }}">View<span class="visually-hidden"> register {{ cs.session_date }} period {{ cs.period }}</span></a></li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="empty">No classes recorded yet. Pick a date above to take the first one.</p>
+      {% endif %}
+    </section>
+
+    <section class="card-x" aria-labelledby="h-tests">
+      <div class="card-h"><h2 id="h-tests">Assessments</h2></div>
+      {% if assessments %}
+        <ul class="list compact">
+          {% for a in assessments %}
+            <li class="list-main"><span>{{ a.name }}<span class="meta">, out of {{ '%g' % a.max_marks }}</span></span>
+              <a href="{{ url_for('assessment', assessment_id=a.assessment_id) }}">Enter marks<span class="visually-hidden"> for {{ a.name }}</span></a></li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+      <form method="post" action="{{ url_for('new_assessment', section_id=sec.section_id) }}" class="pad d-flex flex-wrap gap-2 align-items-end{% if assessments %} border-top{% endif %}">
+        <div class="flex-grow-1"><label class="form-label" for="name">New assessment</label>
+          <input class="form-control" name="name" id="name" placeholder="Internal Test 2" required></div>
+        <div style="width: 5.5rem"><label class="form-label" for="max_marks">Max marks</label>
+          <input class="form-control" type="number" name="max_marks" id="max_marks" min="1" step="0.5" value="20" required></div>
+        <button class="btn btn-secondary">Add</button>
+      </form>
+    </section>
   </div>
 </div>
 {% endblock %}

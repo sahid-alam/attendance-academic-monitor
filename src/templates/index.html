@@ -1,69 +1,124 @@
 {% extends "layout.html" %}
-{% block body %}
-<form method="post" class="row g-2 align-items-end mb-4">
-  <div class="col-auto">
-    <label class="form-label" for="faculty_id">Acting as</label>
-    <select class="form-select" name="faculty_id" id="faculty_id">
+{% import "_status.html" as ui %}
+
+{% block solo %}
+<div class="card-x picker">
+  <div class="brand-row">
+    <span class="brand-mark" aria-hidden="true">AM</span>
+    <span><span class="brand-name">Academic Monitor</span><span class="brand-dept">Department of CSE</span></span>
+  </div>
+  <h1>Who is using this?</h1>
+  <p class="sub">This demo has no login yet and uses made-up data. Pick a staff member to act as.</p>
+  <form method="post">
+    <label class="form-label" for="faculty_id">Staff member</label>
+    <select class="form-select mb-3" name="faculty_id" id="faculty_id">
       {% for f in faculty %}
-        <option value="{{ f.faculty_id }}" {% if f.faculty_id == session.faculty_id %}selected{% endif %}>{{ f.full_name }} ({{ f.role }})</option>
+        <option value="{{ f.faculty_id }}">{{ f.full_name }} ({{ f.role }})</option>
       {% endfor %}
     </select>
-  </div>
-  <div class="col-auto"><button class="btn btn-outline-dark">Switch</button></div>
-</form>
+    <button class="btn btn-primary w-100">Continue</button>
+  </form>
+</div>
+{% endblock %}
 
-{% if me %}
-<h1 class="h4">My sections</h1>
-<div class="list-group mb-4">
-  {% for s in sections %}
-    <a class="list-group-item list-group-item-action" href="{{ url_for('section', section_id=s.section_id) }}">
-      {{ s.course_code }} · {{ s.course_name }} <span class="text-muted">· section {{ s.section_name }}, {{ s.academic_year }}</span></a>
-  {% else %}
-    <p class="text-muted">No sections to teach.</p>
-  {% endfor %}
+{% block body %}
+<div class="page-head">
+  <div>
+    <h1>Dashboard</h1>
+    <p class="sub">{{ today }}</p>
+  </div>
+  {% if sections %}
+    {# ponytail: goes to the first class, add a class picker when someone teaches several #}
+    <a class="btn btn-primary" href="{{ url_for('section', section_id=sections[0].section_id) }}#take">Take register</a>
+  {% endif %}
 </div>
 
-{% if mentees %}
-<h2 class="h5">My mentees who need attention</h2>
-<table class="table table-sm bg-white align-middle mb-4">
-  <thead><tr><th>Student</th><th>Course</th><th>Status</th><th>Why</th><th>Case</th></tr></thead>
-  <tbody>
-    {% for m in mentees %}
-      <tr><td>{{ m.full_name }} <span class="text-muted">({{ m.roll_no }})</span></td>
-        <td>{{ m.course }}</td>
-        <td>{{ m.status.replace('_', ' ').title() }}</td>
-        <td class="small">{{ m.why or '' }}</td>
-        <td>
-          {% if m.intervention_id %}
-            <div class="small">{{ m.action }} since {{ m.opened_on }}{% if m.notes %}: {{ m.notes }}{% endif %}</div>
-            <form method="post" action="{{ url_for('close_case_page', intervention_id=m.intervention_id) }}" class="d-flex gap-1 mt-1">
-              <input class="form-control form-control-sm" name="outcome" placeholder="outcome" aria-label="outcome">
-              <button class="btn btn-sm btn-outline-success">Close case</button>
-            </form>
-          {% elif m.status == 'AT_RISK' %}
-            <form method="post" action="{{ url_for('open_case_page', flag_id=m.flag_id) }}" class="d-flex gap-1">
-              <select class="form-select form-select-sm" name="action" aria-label="action">
-                {% for a in actions %}<option>{{ a }}</option>{% endfor %}
-              </select>
-              <input class="form-control form-control-sm" name="notes" placeholder="notes" aria-label="notes">
-              <button class="btn btn-sm btn-outline-primary">Open case</button>
-            </form>
-          {% endif %}
-        </td></tr>
-    {% endfor %}
-  </tbody>
-</table>
-{% endif %}
+<div class="row g-4">
+  <div class="col-xl-8 stack">
+    <section class="card-x" aria-labelledby="h-classes" id="classes">
+      <div class="card-h"><h2 id="h-classes">Your classes</h2></div>
+      {% if sections %}
+        <div class="scroll">
+          <table class="tbl">
+            <thead><tr><th>Course code</th><th>Course name</th><th>Section</th><th>Year</th><th><span class="visually-hidden">Link</span></th></tr></thead>
+            <tbody>
+              {% for s in sections %}
+                <tr>
+                  <td class="fw-semibold">{{ s.course_code }}</td>
+                  <td>{{ s.course_name }}</td>
+                  <td>{{ s.section_name }}</td>
+                  <td>{{ s.academic_year }}</td>
+                  <td class="text-end"><a href="{{ url_for('section', section_id=s.section_id) }}">Open class</a></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="empty">You don't teach any sections this term.</p>
+      {% endif %}
+    </section>
 
-<h2 class="h5">My notifications</h2>
-<ul class="list-group">
-  {% for n in notes %}
-    <li class="list-group-item"><span class="text-muted small">{{ n.created_at }} UTC</span><br>{{ n.message }}</li>
-  {% else %}
-    <li class="list-group-item text-muted">Nothing yet.</li>
-  {% endfor %}
-</ul>
-{% else %}
-  <p class="text-muted">Pick who you are above.</p>
-{% endif %}
+    {% if recent %}
+    <section class="card-x" aria-labelledby="h-recent">
+      <div class="card-h"><h2 id="h-recent">Recent attendance sessions</h2></div>
+      <div class="scroll">
+        <table class="tbl">
+          <thead><tr><th>Date</th><th>Period</th><th>Class</th><th class="num">Attended</th><th><span class="visually-hidden">Link</span></th></tr></thead>
+          <tbody>
+            {% for r in recent %}
+              <tr>
+                <td>{{ r.session_date|day }}</td>
+                <td>{{ r.period }}</td>
+                <td>{{ r.course_code }}, {{ r.section_name }}</td>
+                <td class="num">{{ r.attended }} of {{ r.marked }}</td>
+                <td class="text-end"><a href="{{ url_for('edit_session', session_id=r.session_id) }}">View register</a></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    {% endif %}
+
+    {% if can_mentor %}
+    <section class="card-x" aria-labelledby="h-mentees">
+      <div class="card-h">
+        <h2 id="h-mentees">Mentees needing action</h2>
+        <a href="{{ url_for('mentees') }}">All mentees</a>
+      </div>
+      {% if mentees %}
+        <ul class="list">
+          {% for m in mentees %}
+            <li>
+              <div class="list-main">
+                <span class="who">{{ m.full_name }}<span class="meta">{{ m.roll_no }}, {{ m.course }}</span></span>
+                {{ ui.badge(m.status) }}
+              </div>
+              {% if m.why %}<p class="meta mb-0">{{ m.why }}</p>{% endif %}
+              {% if m.intervention_id %}<p class="meta mb-0">{{ m.action }} since {{ m.opened_on }}</p>{% endif %}
+              <a class="list-link" href="{{ url_for('student', student_id=m.student_id) }}">Review<span class="visually-hidden"> {{ m.full_name }}</span></a>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="empty">No mentees need action right now.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+  </div>
+
+  <div class="col-xl-4">
+    <section class="card-x" aria-labelledby="h-alerts">
+      <div class="card-h"><h2 id="h-alerts">Alerts</h2></div>
+      <ul class="feed">
+        {% for n in notes %}
+          <li><time>{{ n.created_at|day }}, {{ n.created_at[11:16] }} UTC</time>{{ n.message }}</li>
+        {% else %}
+          <li class="muted">No alerts yet. You'll see one here when a mentee's status changes.</li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+</div>
 {% endblock %}
