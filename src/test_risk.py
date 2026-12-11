@@ -191,6 +191,10 @@ class RiskPagesTest(unittest.TestCase):
         self.client.post("/", data={"faculty_id": 3})  # HOD reads any record, the actions stay with the mentor
         page = self.client.get("/student/4").get_data(as_text=True)
         self.assertIn("Meera Iyer", page)
+        db.execute("UPDATE students SET department = 'ECE' WHERE student_id = 4")  # HOD only sees their own department
+        db.commit()
+        self.assertEqual(self.client.get("/student/4").status_code, 403)
+        self.assertNotIn("Meera Iyer", self.client.get("/mentees").get_data(as_text=True))
         self.assertNotIn("Close case", self.client.get("/student/3").get_data(as_text=True))
 
     def test_mentor_sees_no_status_on_his_own_class_pages(self):

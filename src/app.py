@@ -305,18 +305,19 @@ def me():
 
 
 def mentor_scope(who):
-    """Which mentees this person may see: (True, None) = all (HOD), (True, faculty_id) = own mentees (mentor),
-    (False, None) = none. The mentees list, student record, dashboard and sidebar badge all use this"""
+    """Which mentees this person may see, as (ok, mentor_id, department):
+    HOD = every student in their own department, mentor = own mentees, anyone else = none.
+    The mentees list, student record, dashboard and sidebar badge all use this"""
     if who and who["role"] == "hod":
-        return True, None
+        return True, None, who["department"]
     if who and who["role"] == "mentor":
-        return True, who["faculty_id"]
-    return False, None
+        return True, who["faculty_id"], None
+    return False, None, None
 
 
 def flagged_mentees(who, statuses):
     """Current flags in these statuses for the students this person may see"""
-    ok, mentor = mentor_scope(who)
+    ok, mentor, dept = mentor_scope(who)
     if not ok:
         return []
     marks = ",".join("?" * len(statuses))
@@ -329,8 +330,9 @@ def flagged_mentees(who, statuses):
            FROM risk_flags rf JOIN students s USING (student_id) JOIN users u ON u.user_id = s.user_id
            LEFT JOIN courses c ON c.course_id = rf.course_id
            LEFT JOIN interventions i ON i.flag_id = rf.flag_id AND i.status = 'OPEN'
-           WHERE (? IS NULL OR s.mentor_id = ?) AND rf.is_current = 1 AND rf.status IN ({marks})
-           ORDER BY s.roll_no, rf.course_id""", (mentor, mentor, *statuses)).fetchall()
+           WHERE (? IS NULL OR s.mentor_id = ?) AND (? IS NULL OR s.department = ?)
+             AND rf.is_current = 1 AND rf.status IN ({marks})
+           ORDER BY s.roll_no, rf.course_id""", (mentor, mentor, dept, dept, *statuses)).fetchall()
 
 
 NEEDS_ACTION = ("WARNING", "AT_RISK")
@@ -586,10 +588,10 @@ SHOW_ORDER = {"AT_RISK": 4, "UNDER_INTERVENTION": 3, "WARNING": 2, "RESOLVED": 1
 
 
 def mentees_in_scope():
-    ok, mentor = mentor_scope(me())
+    ok, mentor, dept = mentor_scope(me())
     if not ok:
         abort(403)
-    return mentor
+    return mentor, dept
 
 
 def why_for(flag_id):
@@ -606,7 +608,7 @@ def lowest_test(db, student_id, course_id):
 @app.route("/mentees")
 def mentees():
     """One row per mentee per enrolled course, plus the '2 or more courses' flag. No flag row means Normal"""
-    mentor = mentees_in_scope()
+    mentor, dept = mentees_in_scope()
     db = get_db()
     rows = db.execute(
         """SELECT s.student_id, s.roll_no, u.full_name, c.course_id, c.course_code, rf.flag_id,
@@ -614,12 +616,13 @@ def mentees():
            FROM students s JOIN users u ON u.user_id = s.user_id
            JOIN enrollments e USING (student_id) JOIN sections sec USING (section_id) JOIN courses c USING (course_id)
            LEFT JOIN risk_flags rf ON rf.student_id = s.student_id AND rf.course_id = c.course_id AND rf.is_current = 1
-           WHERE (? IS NULL OR s.mentor_id = ?)
+           WHERE (? IS NULL OR s.mentor_id = ?) AND (? IS NULL OR s.department = ?)
            UNION ALL
            SELECT s.student_id, s.roll_no, u.full_name, NULL, '2 or more courses', rf.flag_id, rf.status
            FROM risk_flags rf JOIN students s USING (student_id) JOIN users u ON u.user_id = s.user_id
            WHERE rf.course_id IS NULL AND rf.is_current = 1 AND rf.status <> 'NORMAL' AND (? IS NULL OR s.mentor_id = ?)
-           ORDER BY 2, 5""", (mentor,) * 4).fetchall()
+             AND (? IS NULL OR s.department = ?)
+           ORDER BY 2, 5""", (mentor, mentor, dept, dept) * 2).fetchall()
     tab = request.args.get("show", "all")
     if tab not in TABS:
         tab = "all"
@@ -640,8 +643,8 @@ def student(student_id):
            WHERE s.student_id = ?""", (student_id,)).fetchone()
     if st is None:
         abort(404)
-    mentor = mentees_in_scope()
-    if mentor is not None and st["mentor_id"] != mentor:
+    mentor, dept = mentees_in_scope()
+    if (mentor is not None and st["mentor_id"] != mentor) or (dept is not None and st["department"] != dept):
         abort(403)
     flags = db.execute(
         """SELECT rf.*, COALESCE(c.course_code, '2 or more courses') AS course, i.intervention_id, i.action, i.notes, i.opened_on
