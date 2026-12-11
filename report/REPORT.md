@@ -421,8 +421,6 @@ The team was also new to Scrum, and four-day sprints are too short to measure ve
 
 Tools and libraries: Flask (BSD), Bootstrap 5 (MIT), SQLite, Jira, GitHub, diagrams.net and Python matplotlib for diagrams.
 
-# Appendix. Course Completion Certificates {.unnumbered}
+# Course Completion Certificates {.unnumbered}
 
-All four team members completed the Software Engineering course on Infosys Springboard. The certificates are in role order: Lucky Dhawan (S1), Swati Agarwal (S2), Sahid Alam (S3) and Madiha Iram (S4).
-
-![Figure 13. Infosys Springboard Software Engineering course completion certificates](screens-new/certificates.jpg){width=6.5in}
+![](screens-new/certificates.jpg){width=6.2in}
