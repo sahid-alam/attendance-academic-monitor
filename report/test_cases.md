@@ -1,7 +1,7 @@
 # Test cases (AAM-31)
 
 All tests run on the synthetic seed data (`src/seed_synthetic.sql`).
-Run them with `python -m unittest -v` inside `src/`. All 22 pass.
+Run them with `python -m unittest -v` inside `src/`. All 26 pass (17 unit tests and 9 page tests).
 
 Seed students in CS501: Aarav 100%, Diya 80%, Meera 70% (Warning), Kabir 60% (Under Intervention).
 Their mentor is Prof. P. Verma.
@@ -37,3 +37,7 @@ Their mentor is Prof. P. Verma.
 | TC-20 | Demo flow end to end | Faculty submits, then switch to the mentor | "1 newly flagged" for the faculty, with no status label on the faculty page. The mentor sees "Diya Patel (CSE2302) is now Warning in CS501" | Pass |
 | TC-21 | Marks form | Add Internal Test 2, enter 25 out of 20, then valid marks | Error "between 0 and 20", then "marks saved for 2 students" | Pass |
 | TC-22 | Mentor case pages | Dr. Sharma tries to open a case on Diya, then Prof. Verma sends a made-up action, then opens and closes it | 403 for Dr. Sharma, "pick an action" for the bad action, then "case opened" and "case closed" for the mentor | Pass |
+| TC-23 | Dashboard per role | Open the dashboard as Dr. Sharma, then as the HOD | Faculty see their recent sessions and no mentee panel. The HOD sees every open case | Pass |
+| TC-24 | Mentees page | Open /mentees with nobody picked, as Dr. Sharma, as Prof. Verma with the Under intervention filter, then as the HOD | 403, 403, then Kabir listed and Meera filtered out, then the HOD sees every student | Pass |
+| TC-25 | Student record access | Open records as a non-mentor, as the mentor, for an unknown id, then as the HOD inside and outside the department | 403, case actions shown, 404, then read only for the HOD and 403 for another department | Pass |
+| TC-26 | No status on class pages | Prof. Verma opens his CS502 section, attendance and marks pages | No status word (Normal, Warning, At-Risk, Under intervention, Resolved) on any of them | Pass |
