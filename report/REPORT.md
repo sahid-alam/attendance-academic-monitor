@@ -314,10 +314,11 @@ There are 26 automated tests (17 unit tests and 9 page tests) and all pass. They
 ## 6.1 Jira board
 
 Board: https://sahidsworkspace-39968046.atlassian.net/jira/software/projects/AAM/boards/2
+Timeline: https://sahidsworkspace-39968046.atlassian.net/jira/software/projects/AAM/boards/2/timeline
 
 We used Jira Free with project key AAM. There is one epic per stage (AAM-1 to AAM-7) and 30 tasks (AAM-8 to AAM-37). Each task has an owner, a role label (S1 to S4), a due date and a status, and sits in Sprint 1 or Sprint 2. The GitHub for Atlassian app links the board to the repository, so a commit or pull request with a Jira key shows up on its task.
 
-![Figure 11. Sprint 2 board with owners and status](evidence/jira-01-board.png){width=5.6in}
+![Figure 11. Jira timeline with one epic per stage, its owner and its dates across Sprint 1 and Sprint 2](screens-new/jira-timeline.png){width=6.2in}
 
 ## 6.2 GitHub repository
 

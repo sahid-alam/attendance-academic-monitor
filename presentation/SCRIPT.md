@@ -163,7 +163,7 @@ We have 26 automated tests and all of them pass. They cover the percentage formu
 
 ## Slide 10. Jira and GitHub (Sahid)
 
-On the left is our Jira board.
+On the left is our Jira timeline. Each stage is an epic with its owner, and the bars show when it ran across Sprint 1 and Sprint 2.
 We made one epic for each stage and thirty tasks. Each task is labelled with the role that owns it, S1 to S4.
 Every task sits in Sprint 1 or Sprint 2.
 The board is linked to GitHub, so when a pull request has the Jira key in its title, it shows up inside that task.
